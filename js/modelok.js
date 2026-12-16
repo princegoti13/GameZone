@@ -315,18 +315,34 @@
       allPlayers = [];
       if (grid) grid.innerHTML = '';
       if (searchInput) searchInput.value = '';
-      if (passwordInput) passwordInput.value = '';
+      if (passwordInput) {
+        passwordInput.value = '';
+        passwordInput.type = 'password';
+      }
+      if (toggleVisBtn) toggleVisBtn.textContent = '👁️';
       if (authError) authError.classList.remove('is-visible');
-      if (dashboard) dashboard.hidden = true;
-      if (lockScreen) lockScreen.hidden = false;
+      if (dashboard) {
+        dashboard.hidden = true;
+        dashboard.style.display = 'none';
+      }
+      if (lockScreen) {
+        lockScreen.hidden = false;
+        lockScreen.style.display = 'flex';
+      }
     }
 
     function unlockDashboard() {
       isUnlocked = true;
       if (authError) authError.classList.remove('is-visible');
       if (passwordInput) passwordInput.value = '';
-      if (lockScreen) lockScreen.hidden = true;
-      if (dashboard) dashboard.hidden = false;
+      if (lockScreen) {
+        lockScreen.hidden = true;
+        lockScreen.style.display = 'none';
+      }
+      if (dashboard) {
+        dashboard.hidden = false;
+        dashboard.style.display = 'block';
+      }
       loadAndRender();
     }
 
@@ -379,6 +395,13 @@
       refreshBtn.addEventListener('click', () => {
         if (global.GameZone.Audio) global.GameZone.Audio.click();
         loadAndRender();
+      });
+    }
+
+    lockDashboard();
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('pageshow', () => {
+        lockDashboard();
       });
     }
   });

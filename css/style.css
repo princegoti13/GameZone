@@ -2018,12 +2018,20 @@ body.gate-locked {
   padding-top: 6px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .modelok-lock-wrap {
   min-height: 62vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px 0;
+}
+
+.modelok-lock-wrap[hidden] {
+  display: none !important;
 }
 
 .password-input-wrap {
