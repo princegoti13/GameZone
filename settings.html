@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Customize your GameZone theme, audio volume, default difficulty, reduced motion, and data." />
+  <meta name="gz-base" content="" />
+  <title>Settings — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Settings...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="games.html" class="nav-link">Games</a></li>
+          <li><a href="scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="settings.html" class="nav-link is-active">Settings</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div class="section__header">
+      <div>
+        <h1 class="section__title"><span class="gradient-text">Platform Settings</span></h1>
+        <p class="section__subtitle">Tailor GameZone visuals, sound effects, difficulty defaults, and local storage.</p>
+      </div>
+    </div>
+
+    <section id="settings-panel" class="settings-list" aria-label="GameZone Settings">
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Player Name</h3>
+          <p>Used as your default display name inside games (max 24 characters).</p>
+        </div>
+        <div class="setting-row__control">
+          <input id="setting-player-name" type="text" maxlength="24" class="form-control" aria-label="Player Name" />
+        </div>
+      </div>
+
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Light Mode</h3>
+          <p>Switch between Dark Gaming Theme and clean Light Mode.</p>
+        </div>
+        <div class="setting-row__control">
+          <label class="switch" aria-label="Toggle light mode">
+            <input id="setting-theme-toggle" type="checkbox" />
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Sound Effects</h3>
+          <p>Enable or mute Web Audio API arcade sound effects across all games.</p>
+        </div>
+        <div class="setting-row__control">
+          <label class="switch" aria-label="Toggle sound effects">
+            <input id="setting-sound-toggle" type="checkbox" />
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Master Volume</h3>
+          <p>Adjust sound effect loudness and test audio playback.</p>
+        </div>
+        <div class="setting-row__control">
+          <input id="setting-volume-range" type="range" min="0" max="100" step="5" class="range-slider" aria-label="Master Volume" />
+          <span id="setting-volume-value">70%</span>
+          <button id="setting-test-sound" type="button" class="btn btn--secondary btn--sm">Test</button>
+        </div>
+      </div>
+
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Default Difficulty</h3>
+          <p>Applied automatically when launching games without a saved per-game difficulty.</p>
+        </div>
+        <div class="setting-row__control">
+          <select id="setting-default-difficulty" class="form-control" aria-label="Default Difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Reduced Motion</h3>
+          <p>Minimize background animations, transitions, and confetti effects.</p>
+        </div>
+        <div class="setting-row__control">
+          <label class="switch" aria-label="Toggle reduced motion">
+            <input id="setting-reduced-motion" type="checkbox" />
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="glass-card setting-row">
+        <div class="setting-row__info">
+          <h3>Data &amp; Reset</h3>
+          <p>Clear your local scoreboard or restore all GameZone preferences to defaults.</p>
+        </div>
+        <div class="setting-row__control">
+          <button id="setting-reset-stats" type="button" class="btn btn--danger btn--sm">Reset Statistics</button>
+          <button id="setting-restore-defaults" type="button" class="btn btn--secondary btn--sm">Restore Defaults</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">⚠️</div>
+      <h2 id="confirm-modal-title" class="modal__title">Confirm Action</h2>
+      <p id="confirm-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="confirm-no-btn" type="button" class="btn btn--secondary">Cancel</button>
+        <button id="confirm-yes-btn" type="button" class="btn btn--danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Play, Enjoy &amp; Repeat.</p>
+      <div class="footer__links">
+        <a href="index.html">Home</a>
+        <a href="games.html">Games</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="settings.html">Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/settings.js"></script>
+</body>
+</html>

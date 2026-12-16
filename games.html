@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Browse, search, filter by category or difficulty, favorite, and play all fifteen GameZone games." />
+  <meta name="gz-base" content="" />
+  <title>Game Selection — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Games...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div class="section__header">
+      <div>
+        <h1 class="section__title"><span class="gradient-text">All Fifteen Games</span></h1>
+        <p class="section__subtitle">Search by name, filter by category, difficulty, or favorites, and review rules.</p>
+      </div>
+      <span id="games-visible-count" class="badge">Showing 15 of 15 games</span>
+    </div>
+
+    <div class="glass-card filter-bar">
+      <div class="search-box">
+        <span class="search-box__icon" aria-hidden="true">🔍</span>
+        <input
+          id="games-search-input"
+          type="search"
+          class="search-box__input"
+          placeholder="Search games (e.g., Tetris, Dino, Candy)..."
+          aria-label="Search games"
+        />
+      </div>
+
+      <select id="games-difficulty-filter" class="form-control" style="max-width: 185px;" aria-label="Filter by difficulty">
+        <option value="all">All Difficulties</option>
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+
+      <div class="chip-group" role="group" aria-label="Filter games by category">
+        <button type="button" class="chip is-active" data-category="All">All</button>
+        <button type="button" class="chip" data-category="Puzzle">Puzzle</button>
+        <button type="button" class="chip" data-category="Arcade">Arcade</button>
+        <button type="button" class="chip" data-category="Casual">Casual</button>
+        <button type="button" class="chip" data-category="Reaction">Reaction</button>
+        <button type="button" class="chip" data-category="Racing">Racing</button>
+        <button type="button" class="chip" data-category="Sports">Sports</button>
+        <button type="button" class="chip" data-category="Favorites">♥ Favorites</button>
+      </div>
+    </div>
+
+    <div id="selection-games-grid" class="games-grid"></div>
+  </main>
+
+  <div id="catalog-info-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="catalog-info-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">📘</div>
+      <h2 id="catalog-info-title" class="modal__title">How to Play</h2>
+      <ul id="catalog-info-list" class="modal__list"></ul>
+      <div class="modal__actions">
+        <button id="close-catalog-info" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Play, Enjoy &amp; Repeat.</p>
+      <div class="footer__links">
+        <a href="index.html">Home</a>
+        <a href="games.html">Games</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="settings.html">Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

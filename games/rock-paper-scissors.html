@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Rock Paper Scissors on GameZone — Single Round, Best of 3, Best of 5, and Unlimited modes." />
+  <meta name="gz-base" content="../" />
+  <title>Rock Paper Scissors — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Rock Paper Scissors...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/rock-paper-scissors.svg" alt="Rock Paper Scissors Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Rock Paper Scissors</h1>
+            <p class="game-header__sub">Animated Hand Duel • Single, Best of 3, Best of 5 &amp; Unlimited</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Match Scoreboard">
+        <div class="glass-card hud-box">
+          <div id="rps-player-label" class="hud-box__label">Player</div>
+          <div id="rps-player-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Draws</div>
+          <div id="rps-draw-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Computer</div>
+          <div id="rps-cpu-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Career Wins</div>
+          <div id="rps-career-wins" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="rps-mode">Match Mode</label>
+          <select id="rps-mode" class="form-control">
+            <option value="single">Single Round (1 Win)</option>
+            <option value="bo3" selected>Best of 3 (First to 2)</option>
+            <option value="bo5">Best of 5 (First to 3)</option>
+            <option value="unlimited">Unlimited Rounds</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <button id="rps-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start New Match</button>
+          <button id="rps-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart Match</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="rps-status" class="game-status-banner" aria-live="polite">
+          Choose Rock, Paper, or Scissors to start!
+        </div>
+
+        <div class="rps-arena">
+          <div class="rps-fighter">
+            <span id="rps-arena-player" class="rps-fighter__label">You</span>
+            <div id="rps-player-hand" class="rps-hand">✊</div>
+          </div>
+          <div class="rps-vs">VS</div>
+          <div class="rps-fighter">
+            <span class="rps-fighter__label">Computer</span>
+            <div id="rps-cpu-hand" class="rps-hand">✊</div>
+          </div>
+        </div>
+
+        <div class="rps-choices" role="group" aria-label="Choose your hand gesture">
+          <button type="button" class="rps-choice-btn" data-choice="rock">
+            <span class="rps-choice-btn__emoji">✊</span>
+            <span>Rock</span>
+          </button>
+          <button type="button" class="rps-choice-btn" data-choice="paper">
+            <span class="rps-choice-btn__emoji">✋</span>
+            <span>Paper</span>
+          </button>
+          <button type="button" class="rps-choice-btn" data-choice="scissors">
+            <span class="rps-choice-btn__emoji">✌️</span>
+            <span>Scissors</span>
+          </button>
+        </div>
+
+        <div id="rps-history" class="rps-history" aria-label="Round history"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">✊</div>
+      <h2 id="how-title" class="modal__title">How to Play Rock Paper Scissors</h2>
+      <ul class="modal__list">
+        <li>Select a match mode: Single Round, Best of 3, Best of 5, or Unlimited.</li>
+        <li>Click Rock, Paper, or Scissors (or press R, P, or S keys).</li>
+        <li>Rock defeats Scissors, Scissors defeats Paper, Paper defeats Rock.</li>
+        <li>Draws do not count toward the required wins to finish a match.</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🏆</div>
+      <h2 id="result-modal-title" class="modal__title">Match Finished</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Rock Paper Scissors</p>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/rock-paper-scissors.js"></script>
+</body>
+</html>

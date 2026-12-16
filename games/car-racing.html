@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Car Racing on GameZone — 3-lane highway dodge, virtual coin rewards, and custom car Garage." />
+  <meta name="gz-base" content="../" />
+  <title>Car Racing — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Car Racing...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/car-racing.svg" alt="Car Racing Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Car Racing</h1>
+            <p class="game-header__sub">3-Lane Highway Endless Racer • Virtual Coins &amp; Custom Car Garage</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Car Racing Statistics">
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Score</div>
+          <div id="car-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">High Score</div>
+          <div id="car-high-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Distance</div>
+          <div id="car-distance" class="hud-box__value">0m</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Virtual Coins</div>
+          <div id="car-coins" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="car-difficulty">Difficulty</label>
+          <select id="car-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <label class="control-label" for="car-env">Environment</label>
+          <select id="car-env" class="form-control">
+            <option value="night" selected>Night Highway</option>
+            <option value="day">Day Highway</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <button id="car-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start Race</button>
+          <button id="car-pause-btn" type="button" class="btn btn--secondary btn--sm" disabled>⏸ Pause</button>
+          <button id="car-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+          <button id="car-garage-btn" type="button" class="btn btn--secondary btn--sm">🚗 Garage</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="car-status" class="game-status-banner" aria-live="polite">
+          Press Start Race! Dodge traffic and collect coins to unlock cars.
+        </div>
+
+        <div class="arcade-canvas-wrap arcade-canvas-wrap--race">
+          <canvas id="car-canvas" width="420" height="560" aria-label="Car Racing highway"></canvas>
+          <div id="car-overlay" class="stage-overlay is-visible">
+            <div id="car-overlay-title" class="stage-overlay__big">Ready to Race?</div>
+            <p id="car-overlay-sub">Left/Right Arrows, A/D, Swipe, or Lane Buttons</p>
+            <button id="car-overlay-action" type="button" class="btn btn--primary">▶ Start Race</button>
+          </div>
+        </div>
+
+        <div class="touch-lr-controls" aria-label="Mobile steering buttons">
+          <button id="car-left-btn" type="button" class="btn btn--secondary">◀ Lane Left</button>
+          <button id="car-right-btn" type="button" class="btn btn--secondary">Lane Right ▶</button>
+        </div>
+      </section>
+
+      <section id="car-garage-panel" class="glass-card" style="padding: 20px;">
+        <div class="section__header" style="margin-bottom: 14px;">
+          <div>
+            <h2 class="section__title" style="font-size: 1.35rem;">Car Garage (Virtual Coins Only)</h2>
+            <p class="section__subtitle">Earn coins on the road to unlock and equip new rides.</p>
+          </div>
+          <span id="garage-coins-badge" class="badge">🪙 0 Coins</span>
+        </div>
+        <div id="car-garage-grid" class="garage-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🏎️</div>
+      <h2 id="how-title" class="modal__title">How to Play Car Racing</h2>
+      <ul class="modal__list">
+        <li>Switch across 3 lanes using Left/Right arrows, A/D, swipe gestures, or mobile buttons.</li>
+        <li>Dodge oncoming traffic vehicles and orange road barriers.</li>
+        <li>Collect gold coins (+10 virtual coins) to unlock custom cars in the Garage.</li>
+        <li>Speed increases gradually as your distance rises!</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">💥</div>
+      <h2 id="result-modal-title" class="modal__title">Race Over</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Race Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Car Racing</p>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/car-racing.js"></script>
+</body>
+</html>

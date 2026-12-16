@@ -1,0 +1,181 @@
+/* ==========================================================================
+   GameZone — Responsive Breakpoints (Mobile, Tablet, Landscape, Desktop)
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .nav-search {
+    flex: 0 1 180px;
+    min-width: 140px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 28px 22px;
+  }
+
+  .hero__desc {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero__cta {
+    justify-content: center;
+  }
+
+  .hero__visual {
+    max-width: 340px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-search {
+    flex: 1 1 auto;
+    min-width: 110px;
+    max-width: 210px;
+  }
+
+  .nav-search__dropdown {
+    left: auto;
+    right: -48px;
+    width: min(320px, 90vw);
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav-links {
+    position: fixed;
+    top: var(--nav-height);
+    left: 0;
+    right: 0;
+    background: var(--bg-glass-strong);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-glass);
+    flex-direction: column;
+    padding: 16px 20px;
+    gap: 8px;
+    display: none;
+  }
+
+  .nav-links.is-open {
+    display: flex;
+  }
+
+  .nav-link {
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .hero__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .rps-arena {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .rps-hand {
+    width: 84px;
+    height: 84px;
+    font-size: 2.3rem;
+  }
+
+  .setting-row {
+    align-items: flex-start;
+  }
+
+  .setting-row__control {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .toast-container {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand__text {
+    display: none;
+  }
+
+  .nav-search {
+    min-width: 95px;
+  }
+
+  .container {
+    padding-inline: 14px;
+  }
+
+  main.container {
+    padding-top: calc(var(--nav-height) + 18px);
+  }
+
+  .game-header,
+  .game-controls-bar,
+  .game-stage {
+    padding: 14px;
+  }
+
+  .game-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .memory-grid--6x6 {
+    gap: 6px;
+  }
+
+  .wam-grid {
+    gap: 10px;
+  }
+
+  .rps-choice-btn {
+    min-width: 96px;
+    padding: 12px;
+  }
+}
+
+/* Compact height support for mobile landscape mode */
+@media (max-height: 540px) and (orientation: landscape) {
+  main,
+  main.container {
+    padding-top: calc(var(--nav-height) + 12px);
+    padding-bottom: 32px;
+  }
+
+  .game-stage {
+    min-height: 260px;
+    padding: 14px;
+  }
+
+  .snake-canvas-wrap {
+    width: min(300px, 65vh);
+  }
+
+  .ttt-board-wrap {
+    width: min(260px, 60vh);
+  }
+
+  .wam-grid {
+    width: min(280px, 62vh);
+  }
+
+  .arcade-canvas-wrap--tall,
+  .arcade-canvas-wrap--race,
+  .arcade-canvas-wrap--bubble {
+    width: min(300px, 60vh);
+  }
+
+  .g2048-board {
+    width: min(270px, 62vh);
+  }
+}

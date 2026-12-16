@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GameZone — Play, Enjoy & Repeat. Fifteen free playable HTML5 puzzle, arcade, reaction, racing, casual, and sports games." />
+  <meta name="gz-base" content="" />
+  <title>GameZone — Play, Enjoy &amp; Repeat</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading GameZone...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="index.html" class="nav-link is-active">Home</a></li>
+          <li><a href="games.html" class="nav-link">Games</a></li>
+          <li><a href="scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <section class="glass-card hero" aria-labelledby="hero-heading">
+      <div>
+        <span class="hero__eyebrow">⚡ 15-in-1 Offline HTML5 Gaming Platform</span>
+        <h1 id="hero-heading" class="hero__title">
+          <span class="gradient-text">Play. Enjoy. Repeat.</span>
+        </h1>
+        <p class="hero__desc">
+          Dive into fifteen fast, colorful, and family-friendly HTML5 games with smart AI, 60 FPS Canvas action,
+          local high scores, virtual coin rewards, and 28 achievement badges — right in your browser.
+        </p>
+        <div class="hero__cta">
+          <a href="#featured-games" class="btn btn--primary btn--lg">🎮 Play Now</a>
+          <a href="games.html" class="btn btn--secondary btn--lg">Explore All 15 Games</a>
+        </div>
+        <div class="hero__stats">
+          <div class="mini-stat">
+            <div id="home-total-games-count" class="mini-stat__value">15</div>
+            <div class="mini-stat__label">Playable Games</div>
+          </div>
+          <div class="mini-stat">
+            <div id="home-total-played" class="mini-stat__value">0</div>
+            <div class="mini-stat__label">Total Games Played</div>
+          </div>
+          <div class="mini-stat">
+            <div id="home-total-wins" class="mini-stat__value">0</div>
+            <div class="mini-stat__label">Total Victories</div>
+          </div>
+          <div class="mini-stat">
+            <div id="home-total-achievements" class="mini-stat__value">0/28</div>
+            <div class="mini-stat__label">Badges Unlocked</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <img src="assets/images/hero-arcade.svg" alt="Animated GameZone Arcade Console Graphic" />
+      </div>
+    </section>
+
+    <section id="featured-games" class="section" aria-labelledby="featured-heading">
+      <div class="section__header">
+        <div>
+          <h2 id="featured-heading" class="section__title">Choose Your Game</h2>
+          <p class="section__subtitle">Fifteen classic challenges built for instant fun across all devices.</p>
+        </div>
+        <a href="games.html" class="btn btn--secondary btn--sm">Filter &amp; Search →</a>
+      </div>
+      <div id="home-games-grid" class="games-grid"></div>
+    </section>
+
+    <section class="section" aria-labelledby="recent-heading">
+      <div class="section__header">
+        <div>
+          <h2 id="recent-heading" class="section__title">Recently Played</h2>
+          <p class="section__subtitle">Jump right back into your latest sessions.</p>
+        </div>
+        <a href="scoreboard.html" class="btn btn--secondary btn--sm">View Scoreboard →</a>
+      </div>
+      <div id="home-recent-games"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Play, Enjoy &amp; Repeat. 100% Local &amp; Offline Ready.</p>
+      <div class="footer__links">
+        <a href="index.html">Home</a>
+        <a href="games.html">Games</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="settings.html">Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

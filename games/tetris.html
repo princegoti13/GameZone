@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Tetris on GameZone — 10x20 classic falling-block puzzle with 7-bag pieces, ghost preview, hold slot & wall kicks." />
+  <meta name="gz-base" content="../" />
+  <title>Tetris — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Tetris...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/tetris.svg" alt="Tetris Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Tetris</h1>
+            <p class="game-header__sub">10×20 Classic Block Puzzle • 7-Bag, Ghost Piece, Hold &amp; Wall Kicks</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Tetris Statistics">
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Score</div>
+          <div id="tet-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">High Score</div>
+          <div id="tet-high-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Level</div>
+          <div id="tet-level" class="hud-box__value">1</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Lines</div>
+          <div id="tet-lines" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="tet-difficulty">Difficulty</label>
+          <select id="tet-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <button id="tet-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start</button>
+          <button id="tet-pause-btn" type="button" class="btn btn--secondary btn--sm" disabled>⏸ Pause</button>
+          <button id="tet-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="tet-status" class="game-status-banner" aria-live="polite">
+          Press Start to drop blocks!
+        </div>
+
+        <div class="tetris-layout">
+          <div class="tetris-side">
+            <div class="glass-card tetris-preview-box">
+              <div class="hud-box__label">Hold (C)</div>
+              <canvas id="tet-hold-canvas" width="96" height="96" aria-label="Held block preview"></canvas>
+            </div>
+          </div>
+
+          <div class="tetris-board-wrap">
+            <canvas id="tet-canvas" width="300" height="600" aria-label="Tetris 10 by 20 board"></canvas>
+            <div id="tet-overlay" class="stage-overlay is-visible">
+              <div id="tet-overlay-title" class="stage-overlay__big">Tetris</div>
+              <p id="tet-overlay-sub">Arrows move/rotate • Space hard drop • C hold</p>
+              <button id="tet-overlay-action" type="button" class="btn btn--primary">▶ Start Game</button>
+            </div>
+          </div>
+
+          <div class="tetris-side">
+            <div class="glass-card tetris-preview-box">
+              <div class="hud-box__label">Next</div>
+              <canvas id="tet-next-canvas" width="96" height="96" aria-label="Next block preview"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="touch-lr-controls" style="max-width: 480px;" aria-label="Mobile Tetris controls">
+          <button id="tet-left-btn" type="button" class="btn btn--secondary">◀ Left</button>
+          <button id="tet-rotate-btn" type="button" class="btn btn--secondary">↻ Rotate</button>
+          <button id="tet-right-btn" type="button" class="btn btn--secondary">Right ▶</button>
+          <button id="tet-down-btn" type="button" class="btn btn--secondary">▼ Soft</button>
+          <button id="tet-drop-btn" type="button" class="btn btn--primary">⬇ Drop</button>
+          <button id="tet-hold-btn" type="button" class="btn btn--secondary">📦 Hold</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🟦</div>
+      <h2 id="how-title" class="modal__title">How to Play Tetris</h2>
+      <ul class="modal__list">
+        <li>Left / Right Arrows: Move piece horizontally.</li>
+        <li>Up Arrow: Rotate piece clockwise (with wall-kick support).</li>
+        <li>Down Arrow: Soft drop (+1 pt per cell); Spacebar: Instant hard drop (+2 pts per cell).</li>
+        <li>C Key: Hold the active piece (once per drop).</li>
+        <li>Clear complete horizontal rows to score; level &amp; speed increase every 10 lines.</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🟦</div>
+      <h2 id="result-modal-title" class="modal__title">Game Over</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Tetris</p>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/tetris.js"></script>
+</body>
+</html>

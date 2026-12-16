@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Memory Card Matching on GameZone with 3D card flips and 4x3, 4x4, 6x6 grids." />
+  <meta name="gz-base" content="../" />
+  <title>Memory Card Matching — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Memory Matching...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/memory.svg" alt="Memory Card Matching Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Memory Card Matching</h1>
+            <p class="game-header__sub">3D Emoji Pairs • Easy (4×3), Medium (4×4), Hard (6×6)</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Memory Statistics">
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Moves</div>
+          <div id="mem-moves" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Timer</div>
+          <div id="mem-timer" class="hud-box__value">0s</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Matched Pairs</div>
+          <div id="mem-pairs" class="hud-box__value">0/8</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Best Time / Moves</div>
+          <div id="mem-best" class="hud-box__value">--</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="mem-difficulty">Difficulty</label>
+          <select id="mem-difficulty" class="form-control">
+            <option value="easy">Easy (4×3 • 6 Pairs)</option>
+            <option value="medium" selected>Medium (4×4 • 8 Pairs)</option>
+            <option value="hard">Hard (6×6 • 18 Pairs)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <button id="mem-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start</button>
+          <button id="mem-pause-btn" type="button" class="btn btn--secondary btn--sm" disabled>⏸ Pause</button>
+          <button id="mem-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="mem-status" class="game-status-banner" aria-live="polite">
+          Flip any two cards or press Start to begin!
+        </div>
+
+        <div class="memory-progress" aria-label="Match progress">
+          <div id="mem-progress-fill" class="memory-progress__fill"></div>
+        </div>
+
+        <div id="mem-grid" class="memory-grid memory-grid--4x4" role="grid" aria-label="Memory card grid"></div>
+
+        <div id="mem-pause-overlay" class="stage-overlay">
+          <div class="stage-overlay__big">Paused</div>
+          <p>Timer paused. Resume when you are ready!</p>
+          <button id="mem-resume-overlay-btn" type="button" class="btn btn--primary">▶ Resume</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🧠</div>
+      <h2 id="how-title" class="modal__title">How to Play Memory Matching</h2>
+      <ul class="modal__list">
+        <li>Select Easy (4×3), Medium (4×4), or Hard (6×6).</li>
+        <li>Click or tap any two face-down cards to flip them over.</li>
+        <li>If the emojis match, they stay face up; if not, they flip back.</li>
+        <li>Match all pairs in the fewest moves and fastest time!</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🏆</div>
+      <h2 id="result-modal-title" class="modal__title">Board Completed!</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Memory Card Matching</p>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/memory.js"></script>
+</body>
+</html>

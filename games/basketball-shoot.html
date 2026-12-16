@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Basketball Shoot on GameZone — trajectory aim, backboard physics, moving hoops, skins & 3 modes." />
+  <meta name="gz-base" content="../" />
+  <title>Basketball Shoot — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Basketball Shoot...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/basketball-shoot.svg" alt="Basketball Shoot Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Basketball Shoot</h1>
+            <p class="game-header__sub">Physics Hoop Challenge • Practice, Time Attack &amp; 10-Ball Challenge</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Basketball Statistics">
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Score</div>
+          <div id="bbk-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">High Score</div>
+          <div id="bbk-high-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div id="bbk-limit-label" class="hud-box__label">Streak</div>
+          <div id="bbk-limit-val" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Made / Missed</div>
+          <div id="bbk-ratio" class="hud-box__value">0 / 0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Accuracy</div>
+          <div id="bbk-accuracy" class="hud-box__value">0%</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="bbk-mode">Mode</label>
+          <select id="bbk-mode" class="form-control">
+            <option value="practice" selected>Practice (Unlimited)</option>
+            <option value="time">Time Attack (60s)</option>
+            <option value="challenge">Challenge (10 Balls)</option>
+          </select>
+
+          <label class="control-label" for="bbk-difficulty">Difficulty</label>
+          <select id="bbk-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard (Moving Hoop)</option>
+          </select>
+
+          <label class="control-label" for="bbk-skin">Ball</label>
+          <select id="bbk-skin" class="form-control">
+            <option value="classic">Classic Orange</option>
+            <option value="cyber">Neon Cyber</option>
+            <option value="gold">Gold Pro</option>
+            <option value="plasma">Galaxy Plasma</option>
+          </select>
+
+          <label class="control-label" for="bbk-court">Court</label>
+          <select id="bbk-court" class="form-control">
+            <option value="neon">Neon Arena</option>
+            <option value="sunset">Street Sunset</option>
+            <option value="wood">Hardwood</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <button id="bbk-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start</button>
+          <button id="bbk-pause-btn" type="button" class="btn btn--secondary btn--sm" disabled>⏸ Pause</button>
+          <button id="bbk-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="bbk-status" class="game-status-banner" aria-live="polite">
+          Drag &amp; release on the court (or use Arrows + Space) to shoot!
+        </div>
+
+        <div class="arcade-canvas-wrap">
+          <canvas id="bbk-canvas" width="640" height="440" aria-label="Basketball Shoot court"></canvas>
+          <div id="bbk-overlay" class="stage-overlay is-visible">
+            <div id="bbk-overlay-title" class="stage-overlay__big">Basketball Shoot</div>
+            <p id="bbk-overlay-sub">Drag &amp; release or Arrows (Angle/Power) + Space</p>
+            <button id="bbk-overlay-action" type="button" class="btn btn--primary">▶ Hit the Court</button>
+          </div>
+        </div>
+
+        <div class="touch-lr-controls" style="max-width: 520px;" aria-label="Angle, power, and shoot controls">
+          <button id="bbk-ang-up" type="button" class="btn btn--secondary">↑ Angle</button>
+          <button id="bbk-ang-down" type="button" class="btn btn--secondary">↓ Angle</button>
+          <button id="bbk-pwr-down" type="button" class="btn btn--secondary">− Power</button>
+          <button id="bbk-pwr-up" type="button" class="btn btn--secondary">+ Power</button>
+          <button id="bbk-shoot-btn" type="button" class="btn btn--primary">🏀 Shoot</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🏀</div>
+      <h2 id="how-title" class="modal__title">How to Play Basketball Shoot</h2>
+      <ul class="modal__list">
+        <li>Drag backward/forward on the canvas and release to launch — or use Up/Down (Angle), Left/Right (Power), and Spacebar!</li>
+        <li>A basket counts when the ball passes downward through the hoop (+2 points + streak bonus).</li>
+        <li>Practice: unlimited shots. Time Attack: 60 seconds. Challenge: 10 basketballs.</li>
+        <li>Higher difficulties adjust shooting distance and add a moving hoop!</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🏀</div>
+      <h2 id="result-modal-title" class="modal__title">Session Complete</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Basketball Shoot</p>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/basketball-shoot.js"></script>
+</body>
+</html>

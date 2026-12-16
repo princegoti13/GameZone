@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" fill="none">
+  <defs>
+    <linearGradient id="wamBg" x1="0" y1="0" x2="320" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141e30"/>
+      <stop offset="100%" stop-color="#241536"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" rx="18" fill="url(#wamBg)"/>
+  <ellipse cx="90" cy="128" rx="34" ry="12" fill="#090d1a" stroke="#334155" stroke-width="2"/>
+  <ellipse cx="160" cy="112" rx="42" ry="14" fill="#090d1a" stroke="#f59e0b" stroke-width="2.5"/>
+  <ellipse cx="234" cy="128" rx="34" ry="12" fill="#090d1a" stroke="#334155" stroke-width="2"/>
+  <!-- Cute Mole -->
+  <path d="M134 112v-28c0-15 11-26 26-26s26 11 26 26v28H134z" fill="#b45309"/>
+  <ellipse cx="160" cy="96" rx="16" ry="12" fill="#fcd34d"/>
+  <circle cx="150" cy="78" r="4" fill="#0f172a"/>
+  <circle cx="170" cy="78" r="4" fill="#0f172a"/>
+  <ellipse cx="160" cy="87" rx="6" ry="4" fill="#f43f5e"/>
+  <!-- Stars -->
+  <path d="M214 48l6 10 11 2-8 8 2 11-11-5-11 5 2-11-8-8 11-2z" fill="#fbbf24"/>
+</svg>

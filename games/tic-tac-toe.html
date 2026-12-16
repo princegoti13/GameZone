@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Tic Tac Toe on GameZone — Player vs Computer (Minimax AI) or Player vs Player." />
+  <meta name="gz-base" content="../" />
+  <title>Tic Tac Toe — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Tic Tac Toe...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/tic-tac-toe.svg" alt="Tic Tac Toe Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Tic Tac Toe</h1>
+            <p class="game-header__sub">3×3 Strategy Battle • Player vs Computer or Pass &amp; Play</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Match Scoreboard">
+        <div class="glass-card hud-box">
+          <div id="ttt-p1-label" class="hud-box__label">Player 1 (X)</div>
+          <div id="ttt-p1-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Draws</div>
+          <div id="ttt-draws-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div id="ttt-p2-label" class="hud-box__label">Computer (O)</div>
+          <div id="ttt-p2-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Career Wins</div>
+          <div id="ttt-career-wins" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="ttt-mode">Mode</label>
+          <select id="ttt-mode" class="form-control">
+            <option value="pvc">Player vs Computer</option>
+            <option value="pvp">Player vs Player</option>
+          </select>
+
+          <label class="control-label" for="ttt-difficulty">AI Difficulty</label>
+          <select id="ttt-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard (Minimax)</option>
+          </select>
+
+          <label class="control-label" for="ttt-symbol">Your Symbol</label>
+          <select id="ttt-symbol" class="form-control">
+            <option value="X">Play as X (First)</option>
+            <option value="O">Play as O (Second)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <button id="ttt-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start / New Round</button>
+          <button id="ttt-restart-round-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart Round</button>
+          <button id="ttt-reset-match-btn" type="button" class="btn btn--danger btn--sm">Reset Match</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div class="ttt-players">
+          <div class="ttt-player-input">
+            <label for="ttt-p1-name" class="control-label">Player 1:</label>
+            <input id="ttt-p1-name" type="text" maxlength="20" class="form-control" value="Player 1" />
+          </div>
+          <div id="ttt-p2-wrap" class="ttt-player-input" hidden>
+            <label for="ttt-p2-name" class="control-label">Player 2:</label>
+            <input id="ttt-p2-name" type="text" maxlength="20" class="form-control" value="Player 2" />
+          </div>
+        </div>
+
+        <div id="ttt-status" class="game-status-banner" aria-live="polite">
+          Player 1's Turn (X)
+        </div>
+
+        <div class="ttt-board-wrap">
+          <div id="ttt-board" class="ttt-board" role="grid" aria-label="Tic Tac Toe 3 by 3 board">
+            <button type="button" class="ttt-cell" data-index="0" aria-label="Cell 1"></button>
+            <button type="button" class="ttt-cell" data-index="1" aria-label="Cell 2"></button>
+            <button type="button" class="ttt-cell" data-index="2" aria-label="Cell 3"></button>
+            <button type="button" class="ttt-cell" data-index="3" aria-label="Cell 4"></button>
+            <button type="button" class="ttt-cell" data-index="4" aria-label="Cell 5"></button>
+            <button type="button" class="ttt-cell" data-index="5" aria-label="Cell 6"></button>
+            <button type="button" class="ttt-cell" data-index="6" aria-label="Cell 7"></button>
+            <button type="button" class="ttt-cell" data-index="7" aria-label="Cell 8"></button>
+            <button type="button" class="ttt-cell" data-index="8" aria-label="Cell 9"></button>
+          </div>
+          <svg id="ttt-win-line" class="ttt-win-line" viewBox="0 0 300 300" aria-hidden="true">
+            <line id="ttt-win-stroke" x1="0" y1="0" x2="0" y2="0"></line>
+          </svg>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">❌</div>
+      <h2 id="how-title" class="modal__title">How to Play Tic Tac Toe</h2>
+      <ul class="modal__list">
+        <li>Select Player vs Computer or Player vs Player mode.</li>
+        <li>Choose AI difficulty: Easy (random), Medium (tactical), or Hard (Minimax).</li>
+        <li>X always moves first. Click or tap an empty square to place your mark.</li>
+        <li>Get 3 matching symbols horizontally, vertically, or diagonally to win!</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🏆</div>
+      <h2 id="result-modal-title" class="modal__title">Round Complete</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Tic Tac Toe</p>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/tic-tac-toe.js"></script>
+</body>
+</html>

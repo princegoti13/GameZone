@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" fill="none">
+  <defs>
+    <linearGradient id="rpsBg" x1="0" y1="0" x2="320" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19102e"/>
+      <stop offset="100%" stop-color="#0b1a33"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" rx="18" fill="url(#rpsBg)"/>
+  <circle cx="80" cy="90" r="34" fill="#1e293b" stroke="#00d4ff" stroke-width="3"/>
+  <circle cx="160" cy="90" r="34" fill="#1e293b" stroke="#a855f7" stroke-width="3"/>
+  <circle cx="240" cy="90" r="34" fill="#1e293b" stroke="#f43f5e" stroke-width="3"/>
+  <!-- Rock -->
+  <path d="M67 96c0-9 6-16 14-16 7 0 12 6 12 14v8c0 5-4 8-13 8-8 0-13-4-13-14z" fill="#38bdf8"/>
+  <!-- Paper -->
+  <rect x="148" y="71" width="24" height="36" rx="5" fill="#c084fc"/>
+  <line x1="154" y1="81" x2="166" y2="81" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="154" y1="90" x2="166" y2="90" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Scissors -->
+  <path d="M232 76l16 24M248 76l-16 24" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="231" cy="103" r="5" stroke="#fb7185" stroke-width="2.5"/>
+  <circle cx="249" cy="103" r="5" stroke="#fb7185" stroke-width="2.5"/>
+</svg>

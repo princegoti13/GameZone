@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Track your GameZone high scores, wins, losses, draws, best times, achievements, and game history." />
+  <meta name="gz-base" content="" />
+  <title>Scoreboard — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Scoreboard...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="games.html" class="nav-link">Games</a></li>
+          <li><a href="scoreboard.html" class="nav-link is-active">Scoreboard</a></li>
+          <li><a href="settings.html" class="nav-link">Settings</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="scoreboard-page" class="container page-enter">
+    <div class="section__header">
+      <div>
+        <h1 class="section__title"><span class="gradient-text">Scoreboard &amp; Achievements</span></h1>
+        <p class="section__subtitle">All statistics are stored safely and locally on your device.</p>
+      </div>
+      <button id="sb-clear-history" type="button" class="btn btn--danger btn--sm">🧹 Clear History</button>
+    </div>
+
+    <section class="stats-grid" aria-label="Overall Statistics">
+      <div class="glass-card stat-card">
+        <div id="sb-total-played" class="stat-card__value">0</div>
+        <div class="stat-card__label">Total Games Played</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div id="sb-total-wins" class="stat-card__value">0</div>
+        <div class="stat-card__label">Total Wins</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div id="sb-total-losses" class="stat-card__value">0</div>
+        <div class="stat-card__label">Total Losses</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div id="sb-total-draws" class="stat-card__value">0</div>
+        <div class="stat-card__label">Total Draws</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div id="sb-best-time" class="stat-card__value">--</div>
+        <div class="stat-card__label">Best Completion Time</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div id="sb-virtual-coins" class="stat-card__value">0</div>
+        <div class="stat-card__label">Virtual Coins</div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="hs-heading">
+      <div class="section__header">
+        <h2 id="hs-heading" class="section__title">Individual Game High Scores</h2>
+      </div>
+      <div class="glass-card table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>Personal Records</th>
+              <th>Games Played</th>
+            </tr>
+          </thead>
+          <tbody id="sb-highscores-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="ach-heading">
+      <div class="section__header">
+        <h2 id="ach-heading" class="section__title">Achievement Badges</h2>
+      </div>
+      <div id="sb-achievements-grid" class="achievements-grid"></div>
+    </section>
+
+    <section class="section" aria-labelledby="hist-heading">
+      <div class="section__header">
+        <h2 id="hist-heading" class="section__title">Recent Game History</h2>
+      </div>
+      <div class="glass-card table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>Difficulty / Mode</th>
+              <th>Outcome</th>
+              <th>Score / Result</th>
+              <th>Played At</th>
+            </tr>
+          </thead>
+          <tbody id="sb-history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">⚠️</div>
+      <h2 id="confirm-modal-title" class="modal__title">Confirm Action</h2>
+      <p id="confirm-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="confirm-no-btn" type="button" class="btn btn--secondary">Cancel</button>
+        <button id="confirm-yes-btn" type="button" class="btn btn--danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>GameZone</strong> — Play, Enjoy &amp; Repeat.</p>
+      <div class="footer__links">
+        <a href="index.html">Home</a>
+        <a href="games.html">Games</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="settings.html">Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/scoreboard.js"></script>
+</body>
+</html>
