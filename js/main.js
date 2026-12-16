@@ -1297,6 +1297,41 @@
 
   let presenceInitialized = false;
   let presenceTimer = null;
+  let internalNavActive = false;
+  let internalNavResetTimer = null;
+
+  function markInternalNavigation() {
+    internalNavActive = true;
+    if (internalNavResetTimer) clearTimeout(internalNavResetTimer);
+    internalNavResetTimer = setTimeout(() => {
+      internalNavActive = false;
+    }, 3000);
+  }
+
+  function performPlayerLogout() {
+    if (!global.GameZone || !global.GameZone.Storage) return;
+    const Storage = global.GameZone.Storage;
+    if (presenceTimer) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+    Storage.switchPlayer();
+    const pBtn = document.getElementById('nav-profile-btn');
+    const lBtn = document.getElementById('nav-logout-btn');
+    if (pBtn) pBtn.hidden = true;
+    if (lBtn) lBtn.hidden = true;
+
+    const pathname = (global.location && global.location.pathname) ? global.location.pathname : '';
+    const isSubpage = getBasePath() !== '' || /\/(games|scoreboard|settings|contact|leaderboard)\.html$/i.test(pathname);
+    if (isSubpage) {
+      markInternalNavigation();
+      if (global.location) global.location.href = resolveUrl('index.html');
+      return;
+    }
+    initHomePage();
+    initGamesPage();
+    initPlayerGate(true);
+  }
 
   function initPresenceTracking() {
     if (document.getElementById('modelok-page')) return;
@@ -1304,19 +1339,34 @@
     const Storage = global.GameZone.Storage;
     if (!Storage.getActivePlayer() || typeof Storage.setPlayerPresence !== 'function') return;
 
-    Storage.setPlayerPresence(!document.hidden);
+    // Website open = Online regardless of whether playing a game or viewing another tab
+    Storage.setPlayerPresence(true);
     if (presenceInitialized) return;
     presenceInitialized = true;
 
     presenceTimer = setInterval(() => {
+      if (Storage.getActivePlayer()) {
+        Storage.setPlayerPresence(true);
+      }
+    }, 20000);
+
+    document.addEventListener('click', (e) => {
+      const target = e && e.target;
+      const anchor = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      const targetAttr = anchor.getAttribute('target') || '';
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || targetAttr === '_blank') return;
+      if (href.startsWith('http') && global.location && !href.startsWith(global.location.origin)) return;
+      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        markInternalNavigation();
+      }
+    }, true);
+
+    document.addEventListener('visibilitychange', () => {
       if (!document.hidden && Storage.getActivePlayer()) {
         Storage.setPlayerPresence(true);
       }
-    }, 25000);
-
-    document.addEventListener('visibilitychange', () => {
-      if (!Storage.getActivePlayer()) return;
-      Storage.setPlayerPresence(!document.hidden);
     });
 
     if (typeof global.addEventListener === 'function') {
@@ -1325,7 +1375,8 @@
           clearInterval(presenceTimer);
           presenceTimer = null;
         }
-        if (Storage.getActivePlayer()) {
+        // Only mark offline when closing/leaving the website, not during internal page navigation
+        if (!internalNavActive && Storage.getActivePlayer()) {
           Storage.setPlayerPresence(false);
         }
       };
@@ -1353,9 +1404,27 @@
 
     const active = Storage.getActivePlayer();
     let profileBtn = document.getElementById('nav-profile-btn');
+    let logoutBtn = document.getElementById('nav-logout-btn');
     if (!active) {
       if (profileBtn) profileBtn.hidden = true;
+      if (logoutBtn) logoutBtn.hidden = true;
       return;
+    }
+
+    if (!logoutBtn) {
+      logoutBtn = document.createElement('button');
+      logoutBtn.id = 'nav-logout-btn';
+      logoutBtn.type = 'button';
+      logoutBtn.className = 'logout-corner-btn';
+      logoutBtn.setAttribute('aria-label', 'Logout');
+      logoutBtn.title = 'Logout';
+      logoutBtn.textContent = '🚪 Logout';
+      navActions.prepend(logoutBtn);
+
+      logoutBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        performPlayerLogout();
+      });
     }
 
     if (!profileBtn) {
@@ -1388,9 +1457,11 @@
       const ap = Storage.getActivePlayer();
       if (!ap) {
         profileBtn.hidden = true;
+        if (logoutBtn) logoutBtn.hidden = true;
         return;
       }
       profileBtn.hidden = false;
+      if (logoutBtn) logoutBtn.hidden = false;
       const meta = Storage.getAvatarMeta(ap.avatarId);
       const avatarSpan = document.getElementById('nav-profile-avatar');
       const nameSpan = document.getElementById('nav-profile-name');
@@ -1493,8 +1564,8 @@
       const switchBtn = document.createElement('button');
       switchBtn.id = 'profile-switch-btn';
       switchBtn.type = 'button';
-      switchBtn.className = 'btn btn--secondary';
-      switchBtn.textContent = '🔄 Switch User';
+      switchBtn.className = 'btn btn--danger';
+      switchBtn.textContent = '🚪 Logout';
 
       const closeBtn = document.createElement('button');
       closeBtn.id = 'profile-close-btn';
@@ -1588,8 +1659,7 @@
       switchBtn.addEventListener('click', () => {
         if (global.GameZone.Audio) global.GameZone.Audio.click();
         closeModal('profile-modal');
-        Storage.switchPlayer();
-        if (global.location) global.location.href = resolveUrl('index.html');
+        performPlayerLogout();
       });
 
       form.addEventListener('submit', async (e) => {

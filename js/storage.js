@@ -8,7 +8,7 @@
   const STORAGE_KEY = 'gamezone_platform_data_v1';
   const DATA_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
   const NEW_USER_MS = 24 * 60 * 60 * 1000;
-  const ONLINE_STALE_MS = 65 * 1000;
+  const ONLINE_STALE_MS = 90 * 1000;
   // Firebase Realtime Database URL for live cross-device player & score sync
   const CLOUD_DB_URL = 'https://gamezone-4333f-default-rtdb.firebaseio.com';
 
