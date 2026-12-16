@@ -121,6 +121,11 @@
   }
 
   function buildPlayerCard(player, onToggleBlock) {
+    const Storage = global.GameZone && global.GameZone.Storage;
+    const now = Date.now();
+    const isNew = Storage && typeof Storage.isNewUser === 'function' ? Storage.isNewUser(player, now) : false;
+    const isOnline = Storage && typeof Storage.isPlayerOnline === 'function' ? Storage.isPlayerOnline(player, now) : false;
+
     const card = document.createElement('article');
     card.className = `glass-card player-admin-card ${player.blocked ? 'player-admin-card--blocked' : ''}`;
 
@@ -130,28 +135,50 @@
     const identity = document.createElement('div');
     identity.className = 'player-admin-card__identity';
 
+    const avatarWrap = document.createElement('div');
+    avatarWrap.className = 'player-admin-avatar-wrap';
+
     const avatar = document.createElement('div');
     avatar.className = 'player-admin-card__avatar';
-    if (global.GameZone && global.GameZone.Storage && typeof global.GameZone.Storage.getAvatarMeta === 'function' && player.avatarId) {
-      const avMeta = global.GameZone.Storage.getAvatarMeta(player.avatarId);
+    if (Storage && typeof Storage.getAvatarMeta === 'function' && player.avatarId) {
+      const avMeta = Storage.getAvatarMeta(player.avatarId);
       avatar.textContent = avMeta.emoji;
       avatar.style.background = avMeta.bg;
     } else {
       avatar.textContent = getInitials(player.name);
     }
 
+    const statusDot = document.createElement('span');
+    statusDot.className = `player-status-dot ${isOnline ? 'player-status-dot--online' : 'player-status-dot--offline'}`;
+    statusDot.title = isOnline ? 'Online (Playing Live)' : 'Offline (Website Closed)';
+    statusDot.setAttribute('aria-label', isOnline ? 'Online' : 'Offline');
+
+    avatarWrap.appendChild(avatar);
+    avatarWrap.appendChild(statusDot);
+
     const meta = document.createElement('div');
+    const nameRow = document.createElement('div');
+    nameRow.className = 'player-admin-name-row';
+
     const nameEl = document.createElement('h2');
     nameEl.className = 'player-admin-card__name';
     nameEl.textContent = player.name || 'Player';
+    nameRow.appendChild(nameEl);
+
+    if (isNew) {
+      const newBadge = document.createElement('span');
+      newBadge.className = 'badge badge-new-user';
+      newBadge.textContent = 'NEW USER';
+      nameRow.appendChild(newBadge);
+    }
 
     const mobileEl = document.createElement('div');
     mobileEl.className = 'player-admin-card__mobile';
-    mobileEl.textContent = `📱 ${player.mobile || '--'}`;
+    mobileEl.textContent = `📱 ${player.mobile || '--'} · ${isOnline ? 'Online' : 'Offline'}`;
 
-    meta.appendChild(nameEl);
+    meta.appendChild(nameRow);
     meta.appendChild(mobileEl);
-    identity.appendChild(avatar);
+    identity.appendChild(avatarWrap);
     identity.appendChild(meta);
     head.appendChild(identity);
 
@@ -373,10 +400,15 @@
     let errTimer = null;
 
     function getPlayerSignature(player) {
+      const now = Date.now();
+      const isNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(player, now) : false;
+      const isOn = typeof Storage.isPlayerOnline === 'function' ? Storage.isPlayerOnline(player, now) : false;
       return JSON.stringify([
         player.name || '',
         player.mobile || '',
         player.avatarId || 'boy-1',
+        isNew,
+        isOn,
         Boolean(player.blocked),
         player.blockUpdatedAt || 0,
         player.totalPlayed || 0,
@@ -437,6 +469,34 @@
         }
       });
 
+      // Check if order changed (e.g., user went online/offline or new user added)
+      const currentOrder = Array.from(container.children).map((el) => el._gzKey);
+      const nextOrder = items.map((item) => getKey(item));
+      const orderChanged =
+        currentOrder.length === nextOrder.length &&
+        nextOrder.some((k, idx) => currentOrder[idx] !== k);
+
+      if (orderChanged) {
+        // Re-sort cards smoothly preserving existing nodes whose data did not change
+        const nodes = [];
+        items.forEach((item) => {
+          const key = getKey(item);
+          const sig = getSig(item);
+          const existing = existingMap.get(key);
+          if (existing && existing._gzSig === sig) {
+            nodes.push(existing);
+          } else {
+            const built = buildFn(item);
+            built._gzKey = key;
+            built._gzSig = sig;
+            nodes.push(built);
+          }
+        });
+        container.innerHTML = '';
+        nodes.forEach((n) => container.appendChild(n));
+        return;
+      }
+
       items.forEach((item, idx) => {
         const key = getKey(item);
         const sig = getSig(item);
@@ -476,7 +536,21 @@
     function renderCards() {
       if (!isUnlocked || !grid) return;
       const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-      const filtered = allPlayers.filter((p) => {
+      const now = Date.now();
+      const sorted = allPlayers.slice().sort((a, b) => {
+        const aNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(a, now) : false;
+        const bNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(b, now) : false;
+        const aOn = typeof Storage.isPlayerOnline === 'function' ? Storage.isPlayerOnline(a, now) : false;
+        const bOn = typeof Storage.isPlayerOnline === 'function' ? Storage.isPlayerOnline(b, now) : false;
+        const aTier = aNew ? 0 : (aOn ? 1 : 2);
+        const bTier = bNew ? 0 : (bOn ? 1 : 2);
+        if (aTier !== bTier) return aTier - bTier;
+        if (aTier === 0 && aOn !== bOn) return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+        if (aTier === 0) return (Number(b.registeredAt) || 0) - (Number(a.registeredAt) || 0);
+        if (aTier === 1) return (Number(b.lastHeartbeatAt) || 0) - (Number(a.lastHeartbeatAt) || 0);
+        return (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0);
+      });
+      const filtered = sorted.filter((p) => {
         if (!q) return true;
         return String(p.name || '').toLowerCase().includes(q) || String(p.mobile || '').includes(q);
       });

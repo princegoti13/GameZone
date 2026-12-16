@@ -2440,3 +2440,48 @@ body.gate-locked {
   place-items: center;
   font-size: 1.35rem;
 }
+
+/* ---------- Admin Online / Offline Dot & New User Badge ---------- */
+.player-admin-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.player-status-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-primary);
+}
+
+.player-status-dot--online {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+}
+
+.player-status-dot--offline {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.player-admin-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge-new-user {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #00d4ff, #6366f1);
+  color: #ffffff;
+  text-transform: uppercase;
+}

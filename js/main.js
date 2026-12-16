@@ -1287,11 +1287,51 @@
       initHomePage();
       initGamesPage();
       initCornerProfileButton();
+      initPresenceTracking();
       const welcomeText = result.restored
         ? `Welcome back, ${result.player.name}! Previous scores restored.`
         : `Playing as ${result.player.name} (${result.player.mobile})`;
       showToast('Welcome to GameZone!', welcomeText, '🎮');
     });
+  }
+
+  let presenceInitialized = false;
+  let presenceTimer = null;
+
+  function initPresenceTracking() {
+    if (document.getElementById('modelok-page')) return;
+    if (!global.GameZone || !global.GameZone.Storage) return;
+    const Storage = global.GameZone.Storage;
+    if (!Storage.getActivePlayer() || typeof Storage.setPlayerPresence !== 'function') return;
+
+    Storage.setPlayerPresence(!document.hidden);
+    if (presenceInitialized) return;
+    presenceInitialized = true;
+
+    presenceTimer = setInterval(() => {
+      if (!document.hidden && Storage.getActivePlayer()) {
+        Storage.setPlayerPresence(true);
+      }
+    }, 25000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!Storage.getActivePlayer()) return;
+      Storage.setPlayerPresence(!document.hidden);
+    });
+
+    if (typeof global.addEventListener === 'function') {
+      const markOffline = () => {
+        if (presenceTimer) {
+          clearInterval(presenceTimer);
+          presenceTimer = null;
+        }
+        if (Storage.getActivePlayer()) {
+          Storage.setPlayerPresence(false);
+        }
+      };
+      global.addEventListener('pagehide', markOffline);
+      global.addEventListener('beforeunload', markOffline);
+    }
   }
 
   function formatExpiryDateTime(ts) {
@@ -1619,6 +1659,7 @@
     initDeveloperContact();
     initPlayerGate();
     initCornerProfileButton();
+    initPresenceTracking();
     enhanceSelects(document);
     setTimeout(syncSelects, 0);
     hideLoader();

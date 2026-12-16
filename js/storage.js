@@ -7,6 +7,8 @@
 
   const STORAGE_KEY = 'gamezone_platform_data_v1';
   const DATA_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+  const NEW_USER_MS = 24 * 60 * 60 * 1000;
+  const ONLINE_STALE_MS = 65 * 1000;
   // Firebase Realtime Database URL for live cross-device player & score sync
   const CLOUD_DB_URL = 'https://gamezone-4333f-default-rtdb.firebaseio.com';
 
@@ -617,11 +619,44 @@
       blocked: false,
       blockedAt: null,
       blockUpdatedAt: 0,
+      isOnline: false,
+      lastHeartbeatAt: ts,
       cycleStartedAt: ts,
       registeredAt: ts,
       lastActiveAt: ts,
       profileData: null
     };
+  }
+
+  function isNewUserRecord(rec, now) {
+    if (!rec || typeof rec !== 'object') return false;
+    const ts = now || Date.now();
+    const regTs = Number(rec.registeredAt) || 0;
+    return regTs > 0 && (ts - regTs) < NEW_USER_MS;
+  }
+
+  function isOnlinePlayerRecord(rec, now) {
+    if (!rec || typeof rec !== 'object' || rec.blocked) return false;
+    const ts = now || Date.now();
+    const hb = Number(rec.lastHeartbeatAt) || 0;
+    return Boolean(rec.isOnline) && hb > 0 && (ts - hb) < ONLINE_STALE_MS;
+  }
+
+  function compareAdminPlayers(a, b, now) {
+    const ts = now || Date.now();
+    const aNew = isNewUserRecord(a, ts);
+    const bNew = isNewUserRecord(b, ts);
+    const aOn = isOnlinePlayerRecord(a, ts);
+    const bOn = isOnlinePlayerRecord(b, ts);
+
+    const aTier = aNew ? 0 : (aOn ? 1 : 2);
+    const bTier = bNew ? 0 : (bOn ? 1 : 2);
+    if (aTier !== bTier) return aTier - bTier;
+
+    if (aTier === 0 && aOn !== bOn) return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+    if (aTier === 0) return (Number(b.registeredAt) || 0) - (Number(a.registeredAt) || 0);
+    if (aTier === 1) return (Number(b.lastHeartbeatAt) || 0) - (Number(a.lastHeartbeatAt) || 0);
+    return (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0);
   }
 
   function normalizeRecentGamesList(list) {
@@ -730,6 +765,8 @@
     rec.blocked = Boolean(src.blocked);
     rec.blockedAt = src.blockedAt ? Number(src.blockedAt) : null;
     rec.blockUpdatedAt = Math.max(0, Number(src.blockUpdatedAt) || (rec.blockedAt || 0));
+    rec.isOnline = Boolean(src.isOnline);
+    rec.lastHeartbeatAt = Math.max(0, Number(src.lastHeartbeatAt) || Number(src.lastActiveAt) || 0);
     if (src.profileData && typeof src.profileData === 'object') {
       const normalizedWorkspace = createDefaultData();
       mergeWorkspaceFields(normalizedWorkspace, src.profileData);
@@ -888,6 +925,25 @@
     });
     if (changed) data.feedbackReports = kept;
     return changed;
+  }
+
+  function syncPresenceToCloud(payload) {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !payload || !payload.id || typeof global.fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      return global.fetch(`${base}/players/${encodeURIComponent(payload.id)}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      })
+        .then((res) => Boolean(res && res.ok))
+        .catch(() => false);
+    } catch (_err) {
+      return Promise.resolve(false);
+    }
   }
 
   function syncPlayerToCloud(playerRecord) {
@@ -1071,7 +1127,10 @@
     CATALOG: GAMES_CATALOG,
     AVATARS: AVATARS_CATALOG,
     getAvatarMeta,
+    isNewUser: isNewUserRecord,
+    isPlayerOnline: isOnlinePlayerRecord,
     DATA_RETENTION_MS,
+    NEW_USER_MS,
     getAll() {
       return loadData();
     },
@@ -1415,6 +1474,8 @@
         }
         rec.name = data.activePlayer.name || rec.name;
         rec.lastActiveAt = now;
+        rec.isOnline = true;
+        rec.lastHeartbeatAt = now;
         data.activePlayer.lastActiveAt = now;
         rec.totalPlayed = (rec.totalPlayed || 0) + 1;
         if (entry.outcome === 'win') rec.totalWins = (rec.totalWins || 0) + 1;
@@ -1516,7 +1577,9 @@
       }
 
       if (record && record.blocked) {
-        data.playersRegistry[cleanMobile] = record;
+        record.isOnline = true;
+      record.lastHeartbeatAt = now;
+      data.playersRegistry[cleanMobile] = record;
         if (data.activePlayer && data.activePlayer.id === cleanMobile) {
           data.activePlayer = null;
           resetWorkspaceToFresh(data, 'Player 1');
@@ -1555,6 +1618,8 @@
         record.profileData = extractWorkspaceSnapshot(data);
       }
 
+      record.isOnline = true;
+      record.lastHeartbeatAt = now;
       data.playersRegistry[cleanMobile] = record;
       data.activePlayer = {
         id: cleanMobile,
@@ -1610,6 +1675,8 @@
       rec.name = cleanName;
       rec.avatarId = cleanAvatar;
       rec.lastActiveAt = now;
+      rec.isOnline = true;
+      rec.lastHeartbeatAt = now;
       data.settings.playerName = cleanName;
       rec.profileData = extractWorkspaceSnapshot(data);
 
@@ -1709,11 +1776,42 @@
       const synced = await syncPlayerToCloud(rec);
       return { ok: true, blocked: rec.blocked, synced, record: rec };
     },
+    setPlayerPresence(online) {
+      const data = loadData();
+      const ap = data.activePlayer;
+      if (!ap || !ap.id) return Promise.resolve(false);
+      const now = Date.now();
+      const rec = data.playersRegistry && data.playersRegistry[ap.id];
+      const nextOnline = Boolean(online) && !(rec && rec.blocked);
+      if (rec) {
+        rec.isOnline = nextOnline;
+        rec.lastHeartbeatAt = now;
+        saveData(data);
+      }
+      return syncPresenceToCloud({
+        id: ap.id,
+        name: ap.name,
+        mobile: ap.mobile,
+        isOnline: nextOnline,
+        lastHeartbeatAt: now
+      });
+    },
     switchPlayer() {
       const data = loadData();
-      if (data.activePlayer && data.activePlayer.id && data.playersRegistry[data.activePlayer.id]) {
-        data.playersRegistry[data.activePlayer.id].profileData = extractWorkspaceSnapshot(data);
-        data.playersRegistry[data.activePlayer.id].lastActiveAt = Date.now();
+      const prevAp = data.activePlayer;
+      const now = Date.now();
+      if (prevAp && prevAp.id && data.playersRegistry[prevAp.id]) {
+        data.playersRegistry[prevAp.id].profileData = extractWorkspaceSnapshot(data);
+        data.playersRegistry[prevAp.id].lastActiveAt = now;
+        data.playersRegistry[prevAp.id].isOnline = false;
+        data.playersRegistry[prevAp.id].lastHeartbeatAt = now;
+        syncPresenceToCloud({
+          id: prevAp.id,
+          name: data.playersRegistry[prevAp.id].name,
+          mobile: prevAp.mobile,
+          isOnline: false,
+          lastHeartbeatAt: now
+        });
       }
       data.activePlayer = null;
       resetWorkspaceToFresh(data, 'Player 1');
@@ -1733,7 +1831,7 @@
         return rec;
       });
       if (changed) saveData(data);
-      return list.sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+      return list.sort((a, b) => compareAdminPlayers(a, b, now));
     },
     async fetchAllPlayersWithCloud() {
       const now = Date.now();
@@ -1784,6 +1882,7 @@
               };
             }
           });
+          const useRemoteHb = (Number(remote.lastHeartbeatAt) || 0) >= (Number(local.lastHeartbeatAt) || 0);
           merged[remote.id] = {
             id: remote.id,
             name: keepRemoteMeta ? remote.name : local.name,
@@ -1792,6 +1891,8 @@
             blocked: useRemoteBlock ? Boolean(remote.blocked) : Boolean(local.blocked),
             blockedAt: useRemoteBlock ? remote.blockedAt : local.blockedAt,
             blockUpdatedAt: Math.max(local.blockUpdatedAt || 0, remote.blockUpdatedAt || 0),
+            isOnline: useRemoteHb ? Boolean(remote.isOnline) : Boolean(local.isOnline),
+            lastHeartbeatAt: Math.max(Number(local.lastHeartbeatAt) || 0, Number(remote.lastHeartbeatAt) || 0),
             totalPlayed: Math.max(local.totalPlayed || 0, remote.totalPlayed || 0),
             totalWins: Math.max(local.totalWins || 0, remote.totalWins || 0),
             totalLosses: Math.max(local.totalLosses || 0, remote.totalLosses || 0),
@@ -1807,7 +1908,7 @@
         }
       });
       return {
-        players: Object.values(merged).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0)),
+        players: Object.values(merged).sort((a, b) => compareAdminPlayers(a, b, now)),
         source: 'cloud'
       };
     },
