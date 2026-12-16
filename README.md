@@ -168,6 +168,7 @@ GameZone/
 ├── scoreboard.html
 ├── settings.html
 ├── contact.html                # Real-time bug report, update request & feedback page
+├── play-local.bat              # One-click local web server (http://localhost:8080)
 ├── sync.bat                    # One-click GitHub add + commit + pull --rebase + push
 ├── LICENSE                     # MIT License
 ├── README.md

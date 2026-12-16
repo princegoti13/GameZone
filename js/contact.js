@@ -1,6 +1,7 @@
 /**
  * GameZone — Simplified Bug Form (Name, Email, Message) & Feedback Form (5-Star Rating, Message)
- * Auto-hides all success/error/receipt messages after 5 seconds.
+ * Sends live via FormSubmit AJAX on http/https (localhost or GitHub Pages) with zero new tabs,
+ * falls back cleanly to mailto on file://, and auto-hides all messages after 5 seconds.
  */
 (function (global) {
   'use strict';
@@ -119,9 +120,7 @@
     }
 
     function showAlert(msg, isError = false) {
-      if (alertHideTimer !== null) {
-        clearTimeout(alertHideTimer);
-      }
+      if (alertHideTimer !== null) clearTimeout(alertHideTimer);
       alertBox.textContent = msg;
       alertBox.className = `form-alert is-visible ${isError ? 'form-alert--error' : 'form-alert--success'}`;
       alertHideTimer = setTimeout(hideAlert, AUTO_HIDE_MS);
@@ -136,9 +135,7 @@
     }
 
     function printSubmittedReceipt(summary) {
-      if (receiptHideTimer !== null) {
-        clearTimeout(receiptHideTimer);
-      }
+      if (receiptHideTimer !== null) clearTimeout(receiptHideTimer);
       receiptTitle.textContent = `✅ ${summary.kind} Submitted!`;
       receiptBadge.textContent = summary.status;
       receiptDetails.innerHTML = '';
@@ -241,11 +238,14 @@
       renderTickets();
     }
 
-    async function sendFormPayload(formEl, jsonBody) {
+    async function sendFormPayload(jsonBody, mailtoFallback) {
       const protocol = global.location && global.location.protocol;
+      // FormSubmit blocks file:// HTML files; trigger clean mailto + local receipt instead of broken tab
       if (protocol === 'file:' || typeof global.fetch !== 'function') {
-        if (typeof formEl.submit === 'function') formEl.submit();
-        return { mode: 'native', activationNeeded: false };
+        if (protocol === 'file:' && mailtoFallback) {
+          global.location.href = mailtoFallback;
+        }
+        return { mode: 'mailto', activationNeeded: false };
       }
 
       const res = await global.fetch(FORMSUBMIT_AJAX, {
@@ -262,11 +262,7 @@
         return { mode: 'activation', activationNeeded: true };
       }
       if (!res.ok || result.success === 'false' || result.success === false) {
-        if (typeof formEl.submit === 'function') {
-          formEl.submit();
-          return { mode: 'native', activationNeeded: false };
-        }
-        throw new Error(result.message || 'Relay unavailable');
+        throw new Error(result.message || 'Could not deliver via FormSubmit');
       }
       return { mode: 'ajax', activationNeeded: false };
     }
@@ -289,25 +285,34 @@
       }
 
       bugHiddenSubject.value = `[GameZone Bug / Issue] From ${p.name}`;
+      const mailtoUrl = buildMailtoHref({
+        subject: bugHiddenSubject.value,
+        body: `Name: ${p.name}\nEmail: ${p.email}\n\n${p.message}`
+      });
+
       bugSubmitBtn.disabled = true;
       bugSubmitBtn.textContent = '⏳ Submitting...';
 
       try {
-        const sendRes = await sendFormPayload(bugForm, {
-          _subject: bugHiddenSubject.value,
-          _replyto: p.email,
-          _template: 'table',
-          name: p.name,
-          email: p.email,
-          message: p.message
-        });
+        const sendRes = await sendFormPayload(
+          {
+            _subject: bugHiddenSubject.value,
+            _replyto: p.email,
+            _template: 'table',
+            _captcha: 'false',
+            name: p.name,
+            email: p.email,
+            message: p.message
+          },
+          mailtoUrl
+        );
 
         if (Audio) Audio.win();
         const statusText = sendRes.activationNeeded
           ? 'Activation Sent'
           : sendRes.mode === 'ajax'
             ? 'Sent Live'
-            : 'Submitted';
+            : 'Email App Opened';
 
         recordTicket({
           type: 'Bug / Issue',
@@ -325,20 +330,22 @@
           ]
         });
 
-        showAlert(
-          sendRes.activationNeeded
-            ? `One-time FormSubmit activation sent to ${DEV_EMAIL}. Confirm once in Gmail!`
-            : 'Bug / Issue submitted successfully!',
-          false
-        );
-        if (UI && UI.showToast) UI.showToast('Submitted!', 'Bug / Issue report sent.', '✅');
+        if (sendRes.activationNeeded) {
+          showAlert(`One-time FormSubmit activation sent to ${DEV_EMAIL}. Open Gmail & click "Activate Form" once!`, false);
+        } else if (sendRes.mode === 'mailto') {
+          showAlert('Opened your Email App! (Tip: run play-local.bat or open on GitHub Pages for 1-click direct mail without Email App.)', false);
+        } else {
+          showAlert(`Bug / Issue sent directly to ${DEV_EMAIL}!`, false);
+        }
+
+        if (UI && UI.showToast) UI.showToast('Submitted!', 'Bug / Issue report processed.', '✅');
         bugMessage.value = '';
         bugCharCount.textContent = '0 / 1500';
       } catch (_err) {
         recordTicket({
           type: 'Bug / Issue',
           summary: p.message.slice(0, 48),
-          status: 'Saved Locally'
+          status: 'Email Fallback'
         });
         printSubmittedReceipt({
           kind: 'Bug / Issue Report',
@@ -349,7 +356,7 @@
             ['Message', p.message]
           ]
         });
-        showAlert('Saved locally! Use "Open Email App" if you are offline.', false);
+        showAlert('Network unavailable — click "Open Email App" to send to Prince Goti.', true);
       } finally {
         bugSubmitBtn.disabled = false;
         bugSubmitBtn.textContent = '🚀 Submit Bug / Issue';
@@ -373,23 +380,33 @@
       }
 
       fbHiddenSubject.value = `[GameZone Feedback] ${p.rating}/5 Stars`;
+      const mailtoUrl = buildMailtoHref({
+        subject: fbHiddenSubject.value,
+        body: `Rating: ${p.rating}/5 Stars\n\n${p.message}`
+      });
+
       fbSubmitBtn.disabled = true;
       fbSubmitBtn.textContent = '⏳ Submitting...';
 
       try {
-        const sendRes = await sendFormPayload(feedbackForm, {
-          _subject: fbHiddenSubject.value,
-          _template: 'table',
-          rating: `${p.rating} / 5 Stars`,
-          message: p.message
-        });
+        const sendRes = await sendFormPayload(
+          {
+            _subject: fbHiddenSubject.value,
+            _template: 'table',
+            _captcha: 'false',
+            email: DEV_EMAIL,
+            rating: `${p.rating} / 5 Stars`,
+            message: p.message
+          },
+          mailtoUrl
+        );
 
         if (Audio) Audio.win();
         const statusText = sendRes.activationNeeded
           ? 'Activation Sent'
           : sendRes.mode === 'ajax'
             ? 'Sent Live'
-            : 'Submitted';
+            : 'Email App Opened';
 
         recordTicket({
           type: `Feedback (${p.rating}⭐)`,
@@ -406,7 +423,14 @@
           ]
         });
 
-        showAlert('Thank you! Feedback submitted successfully!', false);
+        if (sendRes.activationNeeded) {
+          showAlert(`One-time FormSubmit activation sent to ${DEV_EMAIL}. Confirm once in Gmail!`, false);
+        } else if (sendRes.mode === 'mailto') {
+          showAlert('Opened your Email App! (Run play-local.bat or open on GitHub Pages for direct auto-mail.)', false);
+        } else {
+          showAlert(`Thank you! Feedback sent directly to ${DEV_EMAIL}!`, false);
+        }
+
         if (UI && UI.showToast) UI.showToast('Submitted!', 'Thank you for your feedback!', '⭐');
         fbMessage.value = '';
         fbCharCount.textContent = '0 / 1200';
@@ -424,7 +448,7 @@
             ['Message', p.message]
           ]
         });
-        showAlert('Feedback saved locally! Use "Open Email App" if offline.', false);
+        showAlert('Network unavailable — click "Open Email App" to send feedback.', true);
       } finally {
         fbSubmitBtn.disabled = false;
         fbSubmitBtn.textContent = '⭐ Submit Feedback';
