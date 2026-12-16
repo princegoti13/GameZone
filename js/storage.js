@@ -970,9 +970,9 @@
     }
   }
 
-  function fetchCloudPlayer(mobile) {
+  function fetchCloudPlayerWithStatus(mobile) {
     if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !mobile || typeof global.fetch !== 'function') {
-      return Promise.resolve(null);
+      return Promise.resolve({ ok: false, record: null });
     }
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     let tid = null;
@@ -981,14 +981,20 @@
       const fetchP = global.fetch(`${base}/players/${encodeURIComponent(mobile)}.json`, {
         signal: controller ? controller.signal : undefined
       })
-        .then((res) => (res && res.ok ? res.json() : null))
-        .then((json) => (json && typeof json === 'object' ? normalizePlayerRecord(mobile, json) : null))
-        .catch(() => null);
+        .then(async (res) => {
+          if (!res || !res.ok) return { ok: false, record: null };
+          const json = await res.json();
+          return {
+            ok: true,
+            record: json && typeof json === 'object' ? normalizePlayerRecord(mobile, json) : null
+          };
+        })
+        .catch(() => ({ ok: false, record: null }));
       const timeoutP = typeof global.setTimeout === 'function'
         ? new Promise((resolve) => {
           tid = global.setTimeout(() => {
             if (controller) controller.abort();
-            resolve(null);
+            resolve({ ok: false, record: null });
           }, 2500);
         })
         : fetchP;
@@ -997,8 +1003,12 @@
       });
     } catch (_err) {
       if (tid !== null) clearTimeout(tid);
-      return Promise.resolve(null);
+      return Promise.resolve({ ok: false, record: null });
     }
+  }
+
+  function fetchCloudPlayer(mobile) {
+    return fetchCloudPlayerWithStatus(mobile).then((res) => res.record);
   }
 
   function fetchCloudPlayers() {
@@ -1712,10 +1722,34 @@
     async registerPlayerAsync(name, mobile) {
       const cleanMobile = sanitizeMobile(mobile);
       let remoteRec = null;
+      let cloudMissing = false;
       if (cleanMobile && this.isCloudConfigured() && typeof global.fetch === 'function') {
-        remoteRec = await fetchCloudPlayer(cleanMobile);
+        const res = await fetchCloudPlayerWithStatus(cleanMobile);
+        if (res.ok) {
+          remoteRec = res.record;
+          if (!remoteRec) cloudMissing = true;
+        }
       }
-      return this.registerPlayer(name, mobile, remoteRec);
+      if (cloudMissing && cleanMobile) {
+        // Cloud confirmed missing (new or deleted by Admin): clear any stale local record first
+        const data = loadData();
+        if (data.playersRegistry && data.playersRegistry[cleanMobile]) {
+          delete data.playersRegistry[cleanMobile];
+          if (data.activePlayer && data.activePlayer.id === cleanMobile) {
+            data.activePlayer = null;
+            resetWorkspaceToFresh(data, 'Player 1');
+          }
+          saveData(data);
+        }
+      }
+      const regRes = this.registerPlayer(name, mobile, remoteRec);
+      if (regRes && regRes.ok && regRes.record && this.isCloudConfigured() && typeof global.fetch === 'function') {
+        await Promise.race([
+          syncPlayerToCloud(regRes.record),
+          new Promise((resolve) => setTimeout(() => resolve(false), 1500))
+        ]);
+      }
+      return regRes;
     },
     async checkActivePlayerStatus() {
       const data = loadData();
@@ -1731,7 +1765,18 @@
       if (!this.isCloudConfigured() || typeof global.fetch !== 'function') {
         return { ok: true, active: ap };
       }
-      const remote = await fetchCloudPlayer(ap.id);
+      const cloudRes = await fetchCloudPlayerWithStatus(ap.id);
+      if (cloudRes.ok && !cloudRes.record) {
+        // Admin deleted this account from cloud: wipe local data so next login starts clean
+        if (data.playersRegistry && data.playersRegistry[ap.id]) {
+          delete data.playersRegistry[ap.id];
+        }
+        data.activePlayer = null;
+        resetWorkspaceToFresh(data, 'Player 1');
+        saveData(data);
+        return { ok: false, deleted: true };
+      }
+      const remote = cloudRes.record;
       if (remote) {
         const localBlockTime = localRec ? (localRec.blockUpdatedAt || 0) : 0;
         const remoteBlockTime = remote.blockUpdatedAt || 0;
@@ -1777,6 +1822,21 @@
       saveData(data);
       const synced = await syncPlayerToCloud(rec);
       return { ok: true, blocked: rec.blocked, synced, record: rec };
+    },
+    async deletePlayer(mobile) {
+      const cleanMobile = sanitizeMobile(mobile);
+      if (!cleanMobile) return { ok: false, error: 'Invalid mobile number' };
+      const data = loadData();
+      if (data.playersRegistry && data.playersRegistry[cleanMobile]) {
+        delete data.playersRegistry[cleanMobile];
+      }
+      if (data.activePlayer && data.activePlayer.id === cleanMobile) {
+        data.activePlayer = null;
+        resetWorkspaceToFresh(data, 'Player 1');
+      }
+      saveData(data);
+      const deletedCloud = await deleteCloudPlayer(cleanMobile);
+      return { ok: true, mobile: cleanMobile, deletedCloud };
     },
     setPlayerPresence(online) {
       const data = loadData();

@@ -2309,7 +2309,26 @@ body.gate-locked {
 .player-admin-card__actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-top: 4px;
+}
+
+.btn--danger-outline {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.52);
+}
+
+[data-theme="light"] .btn--danger-outline {
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+.btn--danger-outline:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(239, 68, 68, 0.85);
 }
 
 /* ---------- Corner Profile Button & Modal ---------- */

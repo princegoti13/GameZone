@@ -324,8 +324,60 @@
     openModal('result-modal');
   }
 
+  function ensureConfirmModal() {
+    let modal = document.getElementById('confirm-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'confirm-modal';
+    modal.className = 'modal-backdrop';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'confirm-modal-title');
+
+    const box = document.createElement('div');
+    box.className = 'glass-card modal anim-pop';
+
+    const icon = document.createElement('div');
+    icon.className = 'modal__icon';
+    icon.textContent = '⚠️';
+
+    const heading = document.createElement('h2');
+    heading.id = 'confirm-modal-title';
+    heading.className = 'modal__title';
+    heading.textContent = 'Confirm Action';
+
+    const body = document.createElement('p');
+    body.id = 'confirm-modal-body';
+    body.className = 'modal__body';
+
+    const actions = document.createElement('div');
+    actions.className = 'modal__actions';
+
+    const noBtn = document.createElement('button');
+    noBtn.id = 'confirm-no-btn';
+    noBtn.type = 'button';
+    noBtn.className = 'btn btn--secondary';
+    noBtn.textContent = 'Cancel';
+
+    const yesBtn = document.createElement('button');
+    yesBtn.id = 'confirm-yes-btn';
+    yesBtn.type = 'button';
+    yesBtn.className = 'btn btn--danger';
+    yesBtn.textContent = 'Confirm';
+
+    actions.appendChild(noBtn);
+    actions.appendChild(yesBtn);
+    box.appendChild(icon);
+    box.appendChild(heading);
+    box.appendChild(body);
+    box.appendChild(actions);
+    modal.appendChild(box);
+    document.body.appendChild(modal);
+    return modal;
+  }
+
   function showConfirmModal({ title, message, confirmLabel, onConfirm }) {
-    const modal = document.getElementById('confirm-modal');
+    const modal = ensureConfirmModal();
     if (!modal) return;
     document.getElementById('confirm-modal-title').textContent = title;
     document.getElementById('confirm-modal-body').textContent = message;
@@ -1120,7 +1172,9 @@
       if (typeof Storage.checkActivePlayerStatus === 'function' && typeof global.fetch === 'function') {
         Storage.checkActivePlayerStatus().then((statusRes) => {
           if (statusRes && statusRes.blocked) {
-            initPlayerGate(true, 'Your mobile number was blocked by Admin. Please enter another mobile number.');
+            handleForcedSignOut('Your mobile number was blocked by Admin. Please enter another mobile number.');
+          } else if (statusRes && statusRes.deleted) {
+            handleForcedSignOut('Your account was deleted by Admin. Login again to start fresh.');
           } else if (statusRes && statusRes.active) {
             initCornerProfileButton();
           }
@@ -1350,6 +1404,40 @@
     initPlayerGate(true);
   }
 
+  function handleForcedSignOut(notice) {
+    if (presenceTimer) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+    const pBtn = document.getElementById('nav-profile-btn');
+    const lBtn = document.getElementById('nav-logout-btn');
+    if (pBtn) pBtn.hidden = true;
+    if (lBtn) lBtn.hidden = true;
+    initHomePage();
+    initGamesPage();
+    initPlayerGate(true, notice || '');
+  }
+
+  async function syncHeartbeatOrSignOut() {
+    if (!global.GameZone || !global.GameZone.Storage) return;
+    const Storage = global.GameZone.Storage;
+    if (!Storage.getActivePlayer()) return;
+    if (typeof Storage.checkActivePlayerStatus === 'function' && typeof global.fetch === 'function') {
+      const statusRes = await Storage.checkActivePlayerStatus().catch(() => null);
+      if (statusRes && statusRes.blocked) {
+        handleForcedSignOut('Your mobile number was blocked by Admin. Please enter another mobile number.');
+        return;
+      }
+      if (statusRes && statusRes.deleted) {
+        handleForcedSignOut('Your account was deleted by Admin. Login again to start fresh.');
+        return;
+      }
+    }
+    if (Storage.getActivePlayer() && typeof Storage.setPlayerPresence === 'function') {
+      Storage.setPlayerPresence(true);
+    }
+  }
+
   function initPresenceTracking() {
     if (document.getElementById('modelok-page')) return;
     if (!global.GameZone || !global.GameZone.Storage) return;
@@ -1363,7 +1451,7 @@
 
     presenceTimer = setInterval(() => {
       if (Storage.getActivePlayer()) {
-        Storage.setPlayerPresence(true);
+        syncHeartbeatOrSignOut();
       }
     }, 20000);
 
@@ -1382,7 +1470,7 @@
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && Storage.getActivePlayer()) {
-        Storage.setPlayerPresence(true);
+        syncHeartbeatOrSignOut();
       }
     });
 

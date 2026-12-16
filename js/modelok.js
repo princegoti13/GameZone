@@ -120,7 +120,7 @@
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
 
-  function buildPlayerCard(player, onToggleBlock) {
+  function buildPlayerCard(player, onToggleBlock, onDeletePlayer) {
     const Storage = global.GameZone && global.GameZone.Storage;
     const now = Date.now();
     const isNew = Storage && typeof Storage.isNewUser === 'function' ? Storage.isNewUser(player, now) : false;
@@ -291,7 +291,15 @@
     if (typeof onToggleBlock === 'function') {
       blockBtn.addEventListener('click', () => onToggleBlock(player, blockBtn));
     }
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn btn--sm btn--danger-outline player-admin-delete-btn';
+    deleteBtn.textContent = '🗑️ Delete';
+    if (typeof onDeletePlayer === 'function') {
+      deleteBtn.addEventListener('click', () => onDeletePlayer(player, deleteBtn));
+    }
     actionBar.appendChild(blockBtn);
+    actionBar.appendChild(deleteBtn);
 
     card.appendChild(head);
     card.appendChild(metrics);
@@ -598,12 +606,48 @@
         }
       }
 
+      async function performDeletePlayer(player, btn) {
+        if (!player || typeof Storage.deletePlayer !== 'function') return;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Deleting...';
+        }
+        const res = await Storage.deletePlayer(player.mobile);
+        if (res && res.ok) {
+          allPlayers = allPlayers.filter((p) => p.id !== player.mobile && p.mobile !== player.mobile);
+          renderCards();
+          if (global.GameZone && global.GameZone.UI && typeof global.GameZone.UI.showToast === 'function') {
+            global.GameZone.UI.showToast('User Deleted', `${player.name || player.mobile} deleted & reset cleanly.`, '🗑️');
+          }
+        } else if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🗑️ Delete';
+        }
+      }
+
+      function handleDeletePlayer(player, btn) {
+        if (!player || typeof Storage.deletePlayer !== 'function') return;
+        if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.click();
+        const UI = global.GameZone && global.GameZone.UI;
+        const msg = `Delete "${player.name || 'Player'}" (${player.mobile})? All scores, history & achievements will be erased so this number starts completely fresh on next login.`;
+        if (UI && typeof UI.showConfirmModal === 'function') {
+          UI.showConfirmModal({
+            title: 'Delete Player Account?',
+            message: msg,
+            confirmLabel: 'Delete User',
+            onConfirm: () => { performDeletePlayer(player, btn); }
+          });
+        } else if (typeof global.confirm !== 'function' || global.confirm(msg)) {
+          performDeletePlayer(player, btn);
+        }
+      }
+
       reconcileCards(
         grid,
         filtered,
         (p) => String(p.id || p.mobile),
         getPlayerSignature,
-        (p) => buildPlayerCard(p, handleToggleBlock),
+        (p) => buildPlayerCard(p, handleToggleBlock, handleDeletePlayer),
         emptyMsg
       );
     }
