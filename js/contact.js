@@ -248,23 +248,37 @@
         return { mode: 'mailto', activationNeeded: false };
       }
 
-      const res = await global.fetch(FORMSUBMIT_AJAX, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify(jsonBody)
-      });
-      const result = await res.json().catch(() => ({}));
-      const msgLower = String(result.message || '').toLowerCase();
-      if (msgLower.includes('activat')) {
-        return { mode: 'activation', activationNeeded: true };
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      let timeoutId = null;
+      try {
+        const fetchPromise = global.fetch(FORMSUBMIT_AJAX, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify(jsonBody),
+          signal: controller ? controller.signal : undefined
+        });
+        const timeoutPromise = new Promise((_, reject) => {
+          timeoutId = setTimeout(() => {
+            if (controller) controller.abort();
+            reject(new Error('Email relay timeout'));
+          }, 2500);
+        });
+        const res = await Promise.race([fetchPromise, timeoutPromise]);
+        const result = await res.json().catch(() => ({}));
+        const msgLower = String(result.message || '').toLowerCase();
+        if (msgLower.includes('activat')) {
+          return { mode: 'activation', activationNeeded: true };
+        }
+        if (!res.ok || result.success === 'false' || result.success === false) {
+          throw new Error(result.message || 'Could not deliver via FormSubmit');
+        }
+        return { mode: 'ajax', activationNeeded: false };
+      } finally {
+        if (timeoutId !== null) clearTimeout(timeoutId);
       }
-      if (!res.ok || result.success === 'false' || result.success === false) {
-        throw new Error(result.message || 'Could not deliver via FormSubmit');
-      }
-      return { mode: 'ajax', activationNeeded: false };
     }
 
     // Bug / Issue Submit (Name, Email, Message)
@@ -293,6 +307,18 @@
       bugSubmitBtn.disabled = true;
       bugSubmitBtn.textContent = '⏳ Submitting...';
 
+      if (typeof Storage.recordSupportReport === 'function') {
+        Storage.recordSupportReport({
+          kind: 'bug',
+          name: p.name,
+          email: p.email,
+          message: p.message,
+          status: 'Submitted'
+        });
+      }
+
+      let statusText = 'Saved to Admin';
+      let noticeMsg = 'Bug / Issue saved to Admin Dashboard!';
       try {
         const sendRes = await sendFormPayload(
           {
@@ -307,78 +333,48 @@
           mailtoUrl
         );
 
-        if (Audio) Audio.win();
-        const statusText = sendRes.activationNeeded
+        statusText = sendRes.activationNeeded
           ? 'Activation Sent'
           : sendRes.mode === 'ajax'
             ? 'Sent Live'
             : 'Email App Opened';
 
-        recordTicket({
-          type: 'Bug / Issue',
-          summary: p.message.slice(0, 48),
-          status: statusText
-        });
-        if (typeof Storage.recordSupportReport === 'function') {
-          Storage.recordSupportReport({
-            kind: 'bug',
-            name: p.name,
-            email: p.email,
-            message: p.message,
-            status: statusText
-          });
-        }
-
-        printSubmittedReceipt({
-          kind: 'Bug / Issue Report',
-          status: statusText,
-          fields: [
-            ['Name', p.name],
-            ['Email', p.email],
-            ['Message', p.message]
-          ]
-        });
-
         if (sendRes.activationNeeded) {
-          showAlert(`One-time FormSubmit activation sent to ${DEV_EMAIL}. Open Gmail & click "Activate Form" once!`, false);
+          noticeMsg = `Saved to Admin! One-time FormSubmit activation sent to ${DEV_EMAIL}.`;
         } else if (sendRes.mode === 'mailto') {
-          showAlert('Opened your Email App! (Tip: run play-local.bat or open on GitHub Pages for 1-click direct mail without Email App.)', false);
+          noticeMsg = 'Opened your Email App & saved locally!';
         } else {
-          showAlert(`Bug / Issue sent directly to ${DEV_EMAIL}!`, false);
+          noticeMsg = `Bug / Issue sent directly to ${DEV_EMAIL}!`;
         }
-
-        if (UI && UI.showToast) UI.showToast('Submitted!', 'Bug / Issue report processed.', '✅');
-        bugMessage.value = '';
-        bugCharCount.textContent = '0 / 1500';
       } catch (_err) {
-        recordTicket({
-          type: 'Bug / Issue',
-          summary: p.message.slice(0, 48),
-          status: 'Email Fallback'
-        });
-        if (typeof Storage.recordSupportReport === 'function') {
-          Storage.recordSupportReport({
-            kind: 'bug',
-            name: p.name,
-            email: p.email,
-            message: p.message,
-            status: 'Saved'
-          });
-        }
-        printSubmittedReceipt({
-          kind: 'Bug / Issue Report',
-          status: 'Saved Locally',
-          fields: [
-            ['Name', p.name],
-            ['Email', p.email],
-            ['Message', p.message]
-          ]
-        });
-        showAlert('Network unavailable — click "Open Email App" to send to Prince Goti.', true);
+        statusText = 'Saved to Admin';
+        noticeMsg = 'Bug / Issue saved cleanly! (Use "Open Email App" if you also want to email directly.)';
       } finally {
         bugSubmitBtn.disabled = false;
-        bugSubmitBtn.textContent = '🚀 Submit Bug / Issue';
+        bugSubmitBtn.textContent = '🚀 Submit';
       }
+
+      if (Audio) Audio.win();
+      recordTicket({
+        type: 'Bug / Issue',
+        summary: p.message.slice(0, 48),
+        status: statusText
+      });
+
+      printSubmittedReceipt({
+        kind: 'Bug / Issue Report',
+        status: statusText,
+        fields: [
+          ['Name', p.name],
+          ['Email', p.email],
+          ['Message', p.message]
+        ]
+      });
+
+      showAlert(noticeMsg, false);
+      if (UI && UI.showToast) UI.showToast('Submitted!', 'Bug / Issue saved successfully.', '✅');
+      bugMessage.value = '';
+      bugCharCount.textContent = '0 / 1500';
     });
 
     // Feedback Submit (5-Star Rating + Message)
@@ -406,6 +402,20 @@
       fbSubmitBtn.disabled = true;
       fbSubmitBtn.textContent = '⏳ Submitting...';
 
+      if (typeof Storage.recordSupportReport === 'function') {
+        const ap = typeof Storage.getActivePlayer === 'function' ? Storage.getActivePlayer() : null;
+        Storage.recordSupportReport({
+          kind: 'feedback',
+          name: (ap && ap.name) || settings.playerName || 'Player',
+          mobile: (ap && ap.mobile) || '',
+          rating: p.rating,
+          message: p.message,
+          status: 'Submitted'
+        });
+      }
+
+      let statusText = 'Saved to Admin';
+      let noticeMsg = 'Thank you! Your feedback has been saved.';
       try {
         const sendRes = await sendFormPayload(
           {
@@ -419,80 +429,47 @@
           mailtoUrl
         );
 
-        if (Audio) Audio.win();
-        const statusText = sendRes.activationNeeded
+        statusText = sendRes.activationNeeded
           ? 'Activation Sent'
           : sendRes.mode === 'ajax'
             ? 'Sent Live'
             : 'Email App Opened';
 
-        recordTicket({
-          type: `Feedback (${p.rating}⭐)`,
-          summary: p.message.slice(0, 48),
-          status: statusText
-        });
-        if (typeof Storage.recordSupportReport === 'function') {
-          const ap = typeof Storage.getActivePlayer === 'function' ? Storage.getActivePlayer() : null;
-          Storage.recordSupportReport({
-            kind: 'feedback',
-            name: (ap && ap.name) || settings.playerName || 'Player',
-            mobile: (ap && ap.mobile) || '',
-            rating: p.rating,
-            message: p.message,
-            status: statusText
-          });
-        }
-
-        printSubmittedReceipt({
-          kind: 'Feedback',
-          status: statusText,
-          fields: [
-            ['Rating', `${'⭐'.repeat(p.rating)} (${p.rating}/5)`],
-            ['Message', p.message]
-          ]
-        });
-
         if (sendRes.activationNeeded) {
-          showAlert(`One-time FormSubmit activation sent to ${DEV_EMAIL}. Confirm once in Gmail!`, false);
+          noticeMsg = `Feedback saved! One-time FormSubmit activation sent to ${DEV_EMAIL}.`;
         } else if (sendRes.mode === 'mailto') {
-          showAlert('Opened your Email App! (Run play-local.bat or open on GitHub Pages for direct auto-mail.)', false);
+          noticeMsg = 'Feedback saved & Email App opened!';
         } else {
-          showAlert(`Thank you! Feedback sent directly to ${DEV_EMAIL}!`, false);
+          noticeMsg = `Thank you! Feedback sent directly to ${DEV_EMAIL}!`;
         }
-
-        if (UI && UI.showToast) UI.showToast('Submitted!', 'Thank you for your feedback!', '⭐');
-        fbMessage.value = '';
-        fbCharCount.textContent = '0 / 1200';
       } catch (_err) {
-        recordTicket({
-          type: `Feedback (${p.rating}⭐)`,
-          summary: p.message.slice(0, 48),
-          status: 'Saved Locally'
-        });
-        if (typeof Storage.recordSupportReport === 'function') {
-          const ap = typeof Storage.getActivePlayer === 'function' ? Storage.getActivePlayer() : null;
-          Storage.recordSupportReport({
-            kind: 'feedback',
-            name: (ap && ap.name) || settings.playerName || 'Player',
-            mobile: (ap && ap.mobile) || '',
-            rating: p.rating,
-            message: p.message,
-            status: 'Saved'
-          });
-        }
-        printSubmittedReceipt({
-          kind: 'Feedback',
-          status: 'Saved Locally',
-          fields: [
-            ['Rating', `${p.rating}/5`],
-            ['Message', p.message]
-          ]
-        });
-        showAlert('Network unavailable — click "Open Email App" to send feedback.', true);
+        statusText = 'Saved to Admin';
+        noticeMsg = 'Thank you! Your feedback has been saved to GameZone.';
       } finally {
         fbSubmitBtn.disabled = false;
         fbSubmitBtn.textContent = '⭐ Submit Feedback';
       }
+
+      if (Audio) Audio.win();
+      recordTicket({
+        type: `Feedback (${p.rating}⭐)`,
+        summary: p.message.slice(0, 48),
+        status: statusText
+      });
+
+      printSubmittedReceipt({
+        kind: 'Feedback',
+        status: statusText,
+        fields: [
+          ['Rating', `${'⭐'.repeat(p.rating)} (${p.rating}/5)`],
+          ['Message', p.message]
+        ]
+      });
+
+      showAlert(noticeMsg, false);
+      if (UI && UI.showToast) UI.showToast('Submitted!', 'Thank you for your feedback!', '⭐');
+      fbMessage.value = '';
+      fbCharCount.textContent = '0 / 1200';
     });
 
     bugMailtoBtn.addEventListener('click', () => {

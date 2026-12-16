@@ -348,7 +348,94 @@
     let fbKindFilter = 'all';
     let activeSection = 'users';
     let errTimer = null;
-    let cloudPollTimer = null;
+
+    function getPlayerSignature(player) {
+      return JSON.stringify([
+        player.name || '',
+        player.mobile || '',
+        player.totalPlayed || 0,
+        player.totalWins || 0,
+        player.totalScore || 0,
+        player.lastActiveAt || 0,
+        player.recentGames || []
+      ]);
+    }
+
+    function getFeedbackSignature(item) {
+      return JSON.stringify([
+        item.kind || '',
+        item.name || '',
+        item.mobile || '',
+        item.email || '',
+        item.rating || 0,
+        item.message || '',
+        item.status || '',
+        item.timestamp || 0
+      ]);
+    }
+
+    function reconcileCards(container, items, getKey, getSig, buildFn, emptyMsg) {
+      if (!container) return;
+      if (items.length === 0) {
+        const onlyEmpty = container.children.length === 1 &&
+          container.children[0].classList.contains('empty-state') &&
+          container.children[0].textContent === emptyMsg;
+        if (onlyEmpty) return;
+        container.innerHTML = '';
+        const empty = document.createElement('div');
+        empty.className = 'glass-card empty-state';
+        empty.style.gridColumn = '1 / -1';
+        empty.textContent = emptyMsg;
+        container.appendChild(empty);
+        return;
+      }
+
+      const existingMap = new Map();
+      Array.from(container.children).forEach((el) => {
+        if (el.classList.contains('empty-state')) {
+          el.remove();
+          return;
+        }
+        if (el._gzKey) {
+          existingMap.set(el._gzKey, el);
+        } else {
+          el.remove();
+        }
+      });
+
+      const keepKeys = new Set(items.map((item) => getKey(item)));
+      existingMap.forEach((el, k) => {
+        if (!keepKeys.has(k)) {
+          el.remove();
+          existingMap.delete(k);
+        }
+      });
+
+      items.forEach((item, idx) => {
+        const key = getKey(item);
+        const sig = getSig(item);
+        const existing = existingMap.get(key);
+        if (existing) {
+          // Leave completely untouched when data has not changed
+          if (existing._gzSig === sig) return;
+          const updated = buildFn(item);
+          updated._gzKey = key;
+          updated._gzSig = sig;
+          container.replaceChild(updated, existing);
+          existingMap.set(key, updated);
+        } else {
+          const created = buildFn(item);
+          created._gzKey = key;
+          created._gzSig = sig;
+          if (idx === 0 && container.children.length > 0 && typeof container.prepend === 'function') {
+            container.prepend(created);
+          } else {
+            container.appendChild(created);
+          }
+          existingMap.set(key, created);
+        }
+      });
+    }
 
     function showAuthError(msg) {
       if (!authError) return;
@@ -374,21 +461,18 @@
         totalSessionsEl.textContent = String(sum);
       }
 
-      grid.innerHTML = '';
-      if (filtered.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'glass-card empty-state';
-        empty.style.gridColumn = '1 / -1';
-        empty.textContent = allPlayers.length === 0
-          ? 'No registered players found yet on this storage.'
-          : 'No players match your search.';
-        grid.appendChild(empty);
-        return;
-      }
+      const emptyMsg = allPlayers.length === 0
+        ? 'No registered players found yet on this storage.'
+        : 'No players match your search.';
 
-      filtered.forEach((p) => {
-        grid.appendChild(buildPlayerCard(p));
-      });
+      reconcileCards(
+        grid,
+        filtered,
+        (p) => String(p.id || p.mobile),
+        getPlayerSignature,
+        buildPlayerCard,
+        emptyMsg
+      );
     }
 
     function renderFeedbackCards() {
@@ -408,21 +492,18 @@
       if (totalFeedbackEl) totalFeedbackEl.textContent = String(allFeedback.length);
       if (tabFeedbackCountEl) tabFeedbackCountEl.textContent = String(allFeedback.length);
 
-      feedbackGrid.innerHTML = '';
-      if (filtered.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'glass-card empty-state';
-        empty.style.gridColumn = '1 / -1';
-        empty.textContent = allFeedback.length === 0
-          ? 'No bug reports or feedback messages yet.'
-          : 'No messages match your filter.';
-        feedbackGrid.appendChild(empty);
-        return;
-      }
+      const emptyMsg = allFeedback.length === 0
+        ? 'No bug reports or feedback messages yet.'
+        : 'No messages match your filter.';
 
-      filtered.forEach((item) => {
-        feedbackGrid.appendChild(buildFeedbackCard(item));
-      });
+      reconcileCards(
+        feedbackGrid,
+        filtered,
+        (item) => String(item.id),
+        getFeedbackSignature,
+        buildFeedbackCard,
+        emptyMsg
+      );
     }
 
     function switchSection(section) {
@@ -488,10 +569,6 @@
 
     function lockDashboard() {
       isUnlocked = false;
-      if (cloudPollTimer) {
-        clearInterval(cloudPollTimer);
-        cloudPollTimer = null;
-      }
       allPlayers = [];
       allFeedback = [];
       if (grid) grid.innerHTML = '';
@@ -528,12 +605,6 @@
         dashboard.style.display = 'block';
       }
       loadAndRender();
-      if (cloudPollTimer) clearInterval(cloudPollTimer);
-      if (typeof Storage.isCloudConfigured === 'function' && Storage.isCloudConfigured()) {
-        cloudPollTimer = setInterval(() => {
-          if (isUnlocked && !document.hidden) loadAndRender();
-        }, 15000);
-      }
     }
 
     if (toggleVisBtn && passwordInput) {
@@ -610,9 +681,16 @@
     });
 
     if (refreshBtn) {
-      refreshBtn.addEventListener('click', () => {
+      refreshBtn.addEventListener('click', async () => {
         if (global.GameZone.Audio) global.GameZone.Audio.click();
-        loadAndRender();
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = '⏳ Refreshing...';
+        try {
+          await loadAndRender();
+        } finally {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = '🔄 Refresh';
+        }
       });
     }
 
@@ -620,11 +698,6 @@
     if (typeof global.addEventListener === 'function') {
       global.addEventListener('pageshow', () => {
         lockDashboard();
-      });
-      global.addEventListener('storage', (e) => {
-        if (isUnlocked && (!e || !e.key || e.key === 'gamezone_platform_data_v1')) {
-          loadAndRender();
-        }
       });
     }
   });
