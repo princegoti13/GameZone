@@ -1110,6 +1110,143 @@
     });
   }
 
+  function initPlayerGate() {
+    if (document.getElementById('pgadmin-page')) return;
+    if (!global.GameZone || !global.GameZone.Storage) return;
+
+    const Storage = global.GameZone.Storage;
+    if (Storage.getActivePlayer()) return;
+
+    const existing = document.getElementById('gz-player-gate');
+    if (existing) existing.remove();
+
+    const gate = document.createElement('div');
+    gate.id = 'gz-player-gate';
+    gate.className = 'player-gate-backdrop';
+    gate.setAttribute('role', 'dialog');
+    gate.setAttribute('aria-modal', 'true');
+    gate.setAttribute('aria-labelledby', 'gz-gate-title');
+
+    const card = document.createElement('div');
+    card.className = 'glass-card player-gate-card anim-pop';
+
+    const badge = document.createElement('div');
+    badge.className = 'player-gate-badge';
+    badge.textContent = '🎮';
+
+    const title = document.createElement('h2');
+    title.id = 'gz-gate-title';
+    title.className = 'player-gate-title';
+    title.textContent = 'Welcome to GameZone';
+
+    const subtitle = document.createElement('p');
+    subtitle.className = 'player-gate-subtitle';
+    subtitle.textContent = 'Enter your Player Name and Mobile Number to open GameZone and save your scores.';
+
+    const form = document.createElement('form');
+    form.id = 'gz-player-gate-form';
+    form.className = 'player-gate-form';
+    form.noValidate = true;
+
+    const nameGroup = document.createElement('div');
+    nameGroup.className = 'contact-field';
+    const nameLabel = document.createElement('label');
+    nameLabel.setAttribute('for', 'gate-player-name');
+    nameLabel.textContent = 'Player Name';
+    const nameInput = document.createElement('input');
+    nameInput.id = 'gate-player-name';
+    nameInput.type = 'text';
+    nameInput.className = 'form-control';
+    nameInput.placeholder = 'Enter your name';
+    nameInput.maxLength = 24;
+    nameInput.required = true;
+    nameInput.autocomplete = 'name';
+    nameGroup.appendChild(nameLabel);
+    nameGroup.appendChild(nameInput);
+
+    const mobileGroup = document.createElement('div');
+    mobileGroup.className = 'contact-field';
+    const mobileLabel = document.createElement('label');
+    mobileLabel.setAttribute('for', 'gate-player-mobile');
+    mobileLabel.textContent = 'Mobile Number';
+    const mobileInput = document.createElement('input');
+    mobileInput.id = 'gate-player-mobile';
+    mobileInput.type = 'tel';
+    mobileInput.className = 'form-control';
+    mobileInput.placeholder = 'Enter 10-digit mobile number';
+    mobileInput.maxLength = 15;
+    mobileInput.required = true;
+    mobileInput.setAttribute('inputmode', 'numeric');
+    mobileInput.autocomplete = 'tel';
+    mobileGroup.appendChild(mobileLabel);
+    mobileGroup.appendChild(mobileInput);
+
+    const errBox = document.createElement('div');
+    errBox.id = 'gate-error-msg';
+    errBox.className = 'player-gate-error';
+    errBox.setAttribute('role', 'alert');
+
+    const submitBtn = document.createElement('button');
+    submitBtn.id = 'gate-submit-btn';
+    submitBtn.type = 'submit';
+    submitBtn.className = 'btn btn--primary';
+    submitBtn.textContent = 'Enter GameZone 🚀';
+
+    const note = document.createElement('p');
+    note.className = 'player-gate-note';
+    note.textContent = 'Play. Enjoy. Repeat. All 15 HTML5 games unlocked after entry.';
+
+    form.appendChild(nameGroup);
+    form.appendChild(mobileGroup);
+    form.appendChild(errBox);
+    form.appendChild(submitBtn);
+
+    card.appendChild(badge);
+    card.appendChild(title);
+    card.appendChild(subtitle);
+    card.appendChild(form);
+    card.appendChild(note);
+    gate.appendChild(card);
+
+    document.body.classList.add('gate-locked');
+    document.body.appendChild(gate);
+
+    let errTimer = null;
+    function showGateError(msg) {
+      errBox.textContent = msg;
+      errBox.classList.add('is-visible');
+      if (errTimer) clearTimeout(errTimer);
+      errTimer = setTimeout(() => {
+        errBox.classList.remove('is-visible');
+      }, 5000);
+    }
+
+    nameInput.addEventListener('input', () => errBox.classList.remove('is-visible'));
+    mobileInput.addEventListener('input', () => errBox.classList.remove('is-visible'));
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const result = Storage.registerPlayer(nameInput.value, mobileInput.value);
+      if (!result.ok) {
+        if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.lose();
+        showGateError(result.error);
+        return;
+      }
+      if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.win();
+      document.body.classList.remove('gate-locked');
+      gate.remove();
+
+      const pathname = (global.location && global.location.pathname) ? global.location.pathname : '';
+      const isSubpage = getBasePath() !== '' || /\/(games|scoreboard|settings|contact)\.html$/i.test(pathname);
+      if (isSubpage) {
+        if (global.location) global.location.href = resolveUrl('index.html');
+        return;
+      }
+
+      showToast('Welcome to GameZone!', `Playing as ${result.player.name} (${result.player.mobile})`, '🎮');
+    });
+  }
+
   function syncSelects() {
     enhancedSelectSyncers.forEach((fn) => fn());
   }
@@ -1123,6 +1260,7 @@
     initHomePage();
     initGamesPage();
     initDeveloperContact();
+    initPlayerGate();
     enhanceSelects(document);
     setTimeout(syncSelects, 0);
     hideLoader();

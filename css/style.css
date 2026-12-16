@@ -1760,3 +1760,260 @@ main.container {
   text-align: center;
   color: var(--text-secondary);
 }
+
+/* ---------- Player Entry Gate Overlay ---------- */
+body.gate-locked {
+  overflow: hidden;
+}
+
+.player-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 22, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+[data-theme="light"] .player-gate-backdrop {
+  background: rgba(232, 238, 252, 0.9);
+}
+
+.player-gate-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 28px;
+  border-radius: 22px;
+  border: 1.5px solid var(--border-neon);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 36px rgba(0, 212, 255, 0.16);
+  text-align: center;
+}
+
+.player-gate-badge {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(168, 85, 247, 0.28));
+  border: 1px solid var(--border-neon);
+}
+
+.player-gate-title {
+  margin: 0 0 8px;
+  font-size: 1.55rem;
+  font-weight: 800;
+  background: var(--grad-neon);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.player-gate-subtitle {
+  margin: 0 0 22px;
+  font-size: 0.93rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.player-gate-form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.player-gate-error {
+  display: none;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+}
+
+[data-theme="light"] .player-gate-error {
+  color: #b91c1c;
+}
+
+.player-gate-error.is-visible {
+  display: block;
+}
+
+.player-gate-note {
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Hidden Admin Dashboard (pgadmin.html) ---------- */
+.admin-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+
+.admin-search-wrap {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.admin-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 20px;
+}
+
+.player-admin-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--border-glass);
+}
+
+.player-admin-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player-admin-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.player-admin-card__avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #ffffff;
+  background: var(--grad-neon);
+}
+
+.player-admin-card__name {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-admin-card__mobile {
+  font-size: 0.86rem;
+  color: var(--neon-blue);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.player-admin-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.player-admin-metric {
+  padding: 10px 8px;
+  border-radius: 10px;
+  text-align: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-glass);
+}
+
+.player-admin-metric__label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.player-admin-metric__val {
+  display: block;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.player-admin-scores {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-glass);
+}
+
+.player-admin-scores__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.player-admin-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(128, 128, 160, 0.07);
+}
+
+.player-admin-score-row__game {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.player-admin-score-row__val {
+  color: var(--neon-blue);
+  font-weight: 700;
+}
+
+.player-admin-card__foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: auto;
+  padding-top: 6px;
+}

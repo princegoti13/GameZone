@@ -6,6 +6,9 @@
   'use strict';
 
   const STORAGE_KEY = 'gamezone_platform_data_v1';
+  // Optional: Paste your Firebase Realtime Database URL (e.g. https://your-app-default-rtdb.firebaseio.com)
+  // to collect player registrations & scores across multiple devices in pgadmin.html.
+  const CLOUD_DB_URL = '';
 
   const GAMES_CATALOG = [
     {
@@ -366,7 +369,9 @@
         'fruit-slice': 'classic',
         'basketball-shoot': 'practice',
         'candy-match': 'level'
-      }
+      },
+      activePlayer: null,
+      playersRegistry: {}
     };
   }
 
@@ -389,6 +394,93 @@
     if (typeof name !== 'string') return 'Player 1';
     const cleaned = name.replace(/[<>]/g, '').trim().slice(0, 24);
     return cleaned || 'Player 1';
+  }
+
+  function sanitizeMobile(mobile) {
+    const digits = String(mobile || '').replace(/\D/g, '').slice(0, 15);
+    return digits.length >= 10 && digits.length <= 15 ? digits : '';
+  }
+
+  function createPlayerRecord(name, mobile, now) {
+    const ts = now || Date.now();
+    return {
+      id: mobile,
+      name: sanitizeName(name),
+      mobile,
+      totalPlayed: 0,
+      totalWins: 0,
+      totalLosses: 0,
+      totalDraws: 0,
+      totalScore: 0,
+      gameBestScores: {},
+      gameScores: {},
+      registeredAt: ts,
+      lastActiveAt: ts
+    };
+  }
+
+  function normalizePlayerRecord(id, src) {
+    if (!src || typeof src !== 'object') return null;
+    const cleanMobile = sanitizeMobile(src.mobile || id);
+    if (!cleanMobile) return null;
+    const rec = createPlayerRecord(src.name, cleanMobile, Number(src.registeredAt) || Date.now());
+    rec.totalPlayed = Math.max(0, Number(src.totalPlayed) || 0);
+    rec.totalWins = Math.max(0, Number(src.totalWins) || 0);
+    rec.totalLosses = Math.max(0, Number(src.totalLosses) || 0);
+    rec.totalDraws = Math.max(0, Number(src.totalDraws) || 0);
+    rec.totalScore = Math.max(0, Number(src.totalScore) || 0);
+    rec.lastActiveAt = Math.max(rec.registeredAt, Number(src.lastActiveAt) || rec.registeredAt);
+    if (src.gameBestScores && typeof src.gameBestScores === 'object') {
+      Object.keys(src.gameBestScores).forEach((gid) => {
+        rec.gameBestScores[gid] = Math.max(0, Number(src.gameBestScores[gid]) || 0);
+      });
+    }
+    if (src.gameScores && typeof src.gameScores === 'object') {
+      Object.keys(src.gameScores).forEach((gid) => {
+        const gs = src.gameScores[gid];
+        if (gs && typeof gs === 'object') {
+          rec.gameScores[gid] = {
+            title: typeof gs.title === 'string' ? gs.title.slice(0, 40) : gid,
+            played: Math.max(0, Number(gs.played) || 0),
+            bestScore: Math.max(0, Number(gs.bestScore) || 0),
+            bestLabel: typeof gs.bestLabel === 'string' ? gs.bestLabel.slice(0, 40) : `${Math.max(0, Number(gs.bestScore) || 0)} pts`
+          };
+        }
+      });
+    }
+    return rec;
+  }
+
+  function syncPlayerToCloud(playerRecord) {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !playerRecord || typeof global.fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      return global.fetch(`${base}/players/${encodeURIComponent(playerRecord.id)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(playerRecord)
+      })
+        .then((res) => Boolean(res && res.ok))
+        .catch(() => false);
+    } catch (_err) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function fetchCloudPlayers() {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || typeof global.fetch !== 'function') {
+      return Promise.resolve(null);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      return global.fetch(`${base}/players.json`)
+        .then((res) => (res && res.ok ? res.json() : null))
+        .catch(() => null);
+    } catch (_err) {
+      return Promise.resolve(null);
+    }
   }
 
   function mergeDiffScores(target, src, keys) {
@@ -522,6 +614,34 @@
       });
     }
 
+    if (parsed.playersRegistry && typeof parsed.playersRegistry === 'object') {
+      Object.keys(parsed.playersRegistry).forEach((pid) => {
+        const rec = normalizePlayerRecord(pid, parsed.playersRegistry[pid]);
+        if (rec) {
+          def.playersRegistry[rec.id] = rec;
+        }
+      });
+    }
+
+    if (parsed.activePlayer && typeof parsed.activePlayer === 'object') {
+      const cleanMobile = sanitizeMobile(parsed.activePlayer.mobile || parsed.activePlayer.id);
+      const rawName = typeof parsed.activePlayer.name === 'string'
+        ? parsed.activePlayer.name.replace(/[<>]/g, '').trim().slice(0, 24)
+        : '';
+      if (cleanMobile && rawName) {
+        def.activePlayer = {
+          id: cleanMobile,
+          name: rawName,
+          mobile: cleanMobile,
+          registeredAt: Number(parsed.activePlayer.registeredAt) || Date.now(),
+          lastActiveAt: Number(parsed.activePlayer.lastActiveAt) || Date.now()
+        };
+        if (!def.playersRegistry[cleanMobile]) {
+          def.playersRegistry[cleanMobile] = createPlayerRecord(rawName, cleanMobile, def.activePlayer.registeredAt);
+        }
+      }
+    }
+
     return def;
   }
 
@@ -579,7 +699,15 @@
         next.defaultDifficulty = 'medium';
       }
       data.settings = next;
+      if (data.activePlayer && data.playersRegistry && data.playersRegistry[data.activePlayer.id]) {
+        data.activePlayer.name = next.playerName;
+        data.playersRegistry[data.activePlayer.id].name = next.playerName;
+        data.playersRegistry[data.activePlayer.id].lastActiveAt = Date.now();
+      }
       saveData(data);
+      if (data.activePlayer && data.playersRegistry[data.activePlayer.id]) {
+        syncPlayerToCloud(data.playersRegistry[data.activePlayer.id]);
+      }
       return next;
     },
     restoreDefaultSettings() {
@@ -880,7 +1008,51 @@
         ...data.recentlyPlayed.filter((r) => r.gameId !== entry.gameId)
       ].slice(0, 6);
 
+      if (data.activePlayer && data.activePlayer.id) {
+        const pid = data.activePlayer.id;
+        let rec = data.playersRegistry[pid];
+        if (!rec) {
+          rec = createPlayerRecord(data.activePlayer.name, pid, data.activePlayer.registeredAt || now);
+          data.playersRegistry[pid] = rec;
+        }
+        rec.name = data.activePlayer.name || rec.name;
+        rec.lastActiveAt = now;
+        data.activePlayer.lastActiveAt = now;
+        rec.totalPlayed = (rec.totalPlayed || 0) + 1;
+        if (entry.outcome === 'win') rec.totalWins = (rec.totalWins || 0) + 1;
+        else if (entry.outcome === 'loss') rec.totalLosses = (rec.totalLosses || 0) + 1;
+        else if (entry.outcome === 'draw') rec.totalDraws = (rec.totalDraws || 0) + 1;
+
+        const numericScore = Math.max(0, Number(entry.score) || 0);
+        if (numericScore > 0) {
+          rec.totalScore = (rec.totalScore || 0) + numericScore;
+          rec.gameBestScores[entry.gameId] = Math.max(rec.gameBestScores[entry.gameId] || 0, numericScore);
+        } else if (entry.outcome === 'win') {
+          rec.totalScore = (rec.totalScore || 0) + 10;
+        }
+
+        const existingGs = rec.gameScores[entry.gameId] || {
+          title: gameTitle,
+          played: 0,
+          bestScore: 0,
+          bestLabel: '--'
+        };
+        existingGs.title = gameTitle;
+        existingGs.played = (existingGs.played || 0) + 1;
+        if (numericScore >= (existingGs.bestScore || 0)) {
+          existingGs.bestScore = Math.max(existingGs.bestScore || 0, numericScore);
+          existingGs.bestLabel = entry.scoreLabel || (numericScore > 0 ? `${numericScore} pts` : (entry.outcome === 'win' ? 'Won' : existingGs.bestLabel));
+        } else if (existingGs.bestLabel === '--' && entry.scoreLabel) {
+          existingGs.bestLabel = entry.scoreLabel;
+        }
+        rec.gameScores[entry.gameId] = existingGs;
+      }
+
       saveData(data);
+
+      if (data.activePlayer && data.playersRegistry && data.playersRegistry[data.activePlayer.id]) {
+        syncPlayerToCloud(data.playersRegistry[data.activePlayer.id]);
+      }
 
       let newlyUnlocked = [];
       if (global.GameZone && global.GameZone.Achievements) {
@@ -888,6 +1060,107 @@
       }
 
       return { data, newlyUnlocked };
+    },
+    isCloudConfigured() {
+      return Boolean(CLOUD_DB_URL && CLOUD_DB_URL.trim());
+    },
+    getActivePlayer() {
+      return loadData().activePlayer;
+    },
+    registerPlayer(name, mobile) {
+      const cleanName = typeof name === 'string' ? name.replace(/[<>]/g, '').trim().slice(0, 24) : '';
+      if (cleanName.length < 2) {
+        return { ok: false, error: 'Please enter a valid player name (at least 2 characters).' };
+      }
+      const cleanMobile = sanitizeMobile(mobile);
+      if (!cleanMobile) {
+        return { ok: false, error: 'Please enter a valid mobile number (10 to 15 digits).' };
+      }
+      const data = loadData();
+      const now = Date.now();
+      let record = data.playersRegistry[cleanMobile];
+      if (!record) {
+        record = createPlayerRecord(cleanName, cleanMobile, now);
+      } else {
+        record.name = cleanName;
+        record.lastActiveAt = now;
+      }
+      data.playersRegistry[cleanMobile] = record;
+      data.activePlayer = {
+        id: cleanMobile,
+        name: cleanName,
+        mobile: cleanMobile,
+        registeredAt: record.registeredAt,
+        lastActiveAt: now
+      };
+      data.settings.playerName = cleanName;
+      saveData(data);
+      syncPlayerToCloud(record);
+      return { ok: true, player: data.activePlayer, record };
+    },
+    switchPlayer() {
+      const data = loadData();
+      data.activePlayer = null;
+      saveData(data);
+      return true;
+    },
+    getAllPlayers() {
+      const data = loadData();
+      return Object.values(data.playersRegistry || {}).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+    },
+    async fetchAllPlayersWithCloud() {
+      const localList = this.getAllPlayers();
+      if (!this.isCloudConfigured()) {
+        return { players: localList, source: 'local' };
+      }
+      const cloudMap = await fetchCloudPlayers();
+      if (!cloudMap || typeof cloudMap !== 'object') {
+        return { players: localList, source: 'local' };
+      }
+      const merged = {};
+      localList.forEach((p) => {
+        merged[p.id] = p;
+      });
+      Object.keys(cloudMap).forEach((pid) => {
+        const remote = normalizePlayerRecord(pid, cloudMap[pid]);
+        if (!remote) return;
+        const local = merged[remote.id];
+        if (!local) {
+          merged[remote.id] = remote;
+        } else {
+          const keepRemoteMeta = (remote.lastActiveAt || 0) >= (local.lastActiveAt || 0);
+          const mergedBest = Object.assign({}, local.gameBestScores);
+          Object.keys(remote.gameBestScores || {}).forEach((gid) => {
+            mergedBest[gid] = Math.max(mergedBest[gid] || 0, remote.gameBestScores[gid] || 0);
+          });
+          const mergedGameScores = Object.assign({}, local.gameScores);
+          Object.keys(remote.gameScores || {}).forEach((gid) => {
+            const rGs = remote.gameScores[gid];
+            const lGs = mergedGameScores[gid];
+            if (!lGs || (rGs.bestScore || 0) >= (lGs.bestScore || 0)) {
+              mergedGameScores[gid] = rGs;
+            }
+          });
+          merged[remote.id] = {
+            id: remote.id,
+            name: keepRemoteMeta ? remote.name : local.name,
+            mobile: remote.mobile,
+            totalPlayed: Math.max(local.totalPlayed || 0, remote.totalPlayed || 0),
+            totalWins: Math.max(local.totalWins || 0, remote.totalWins || 0),
+            totalLosses: Math.max(local.totalLosses || 0, remote.totalLosses || 0),
+            totalDraws: Math.max(local.totalDraws || 0, remote.totalDraws || 0),
+            totalScore: Math.max(local.totalScore || 0, remote.totalScore || 0),
+            gameBestScores: mergedBest,
+            gameScores: mergedGameScores,
+            registeredAt: Math.min(local.registeredAt || remote.registeredAt, remote.registeredAt || local.registeredAt),
+            lastActiveAt: Math.max(local.lastActiveAt || 0, remote.lastActiveAt || 0)
+          };
+        }
+      });
+      return {
+        players: Object.values(merged).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0)),
+        source: 'cloud'
+      };
     },
     unlockAchievement(id) {
       const data = loadData();

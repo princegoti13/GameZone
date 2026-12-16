@@ -20,6 +20,7 @@
     const diffSelect = document.getElementById('setting-default-difficulty');
     const motionToggle = document.getElementById('setting-reduced-motion');
     const testSoundBtn = document.getElementById('setting-test-sound');
+    const switchPlayerBtn = document.getElementById('setting-switch-player');
     const resetStatsBtn = document.getElementById('setting-reset-stats');
     const restoreDefaultsBtn = document.getElementById('setting-restore-defaults');
 
@@ -77,6 +78,14 @@
       UI.applyPreferences();
       Audio.click();
     });
+
+    if (switchPlayerBtn) {
+      switchPlayerBtn.addEventListener('click', () => {
+        Audio.click();
+        Storage.switchPlayer();
+        global.location.href = 'index.html';
+      });
+    }
 
     resetStatsBtn.addEventListener('click', () => {
       Audio.click();

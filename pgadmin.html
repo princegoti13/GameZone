@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GameZone Admin Dashboard — Player registration data and game scores." />
+  <meta name="gz-base" content="" />
+  <title>PG Admin Dashboard — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Admin Dashboard...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="games.html" class="nav-link">Games</a></li>
+          <li><a href="scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="settings.html" class="nav-link">Settings</a></li>
+          <li><a href="contact.html" class="nav-link">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme" title="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle Menu" aria-expanded="false" aria-controls="nav-links">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="pgadmin-page" class="container section">
+    <div class="admin-hero">
+      <div>
+        <span class="section-label">Admin Dashboard</span>
+        <h1 class="section-title">Player Data &amp; Scores</h1>
+      </div>
+      <div class="admin-summary-pills">
+        <span class="stat-pill">👥 Players: <strong id="admin-total-players">0</strong></span>
+        <span class="stat-pill">🎮 Sessions: <strong id="admin-total-sessions">0</strong></span>
+        <span class="stat-pill" id="admin-sync-badge">💾 Local Storage</span>
+      </div>
+    </div>
+
+    <div class="glass-card admin-toolbar">
+      <div class="admin-search-wrap">
+        <input id="admin-player-search" type="search" class="form-control" placeholder="Search player name or mobile number..." aria-label="Search player name or mobile number" />
+      </div>
+      <button id="admin-refresh-btn" type="button" class="btn btn--secondary btn--sm">🔄 Refresh Data</button>
+    </div>
+
+    <div id="admin-players-grid" class="admin-players-grid"></div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <p><strong>GameZone</strong> — Play, Enjoy &amp; Repeat.</p>
+        <p class="footer__dev">Developed by <strong>Prince Goti</strong> · <a href="mailto:princegoti13@gmail.com">princegoti13@gmail.com</a></p>
+      </div>
+      <div class="footer__links">
+        <a href="index.html">Home</a>
+        <a href="games.html">Games</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="settings.html">Settings</a>
+        <a href="contact.html">Bug / Feedback</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/pgadmin.js"></script>
+</body>
+</html>
