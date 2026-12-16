@@ -1,43 +1,157 @@
-# GameZone — Play, Enjoy & Repeat (15-in-1 Gaming Website)
-
-**GameZone** is a responsive, offline-ready **15-in-1 HTML5 gaming platform** built with pure **HTML5, CSS3, Vanilla JavaScript (ES6+), HTML5 Canvas, LocalStorage, Web Audio API, and SVG graphics** — requiring zero backend, zero databases, and zero external dependencies.
+<div align="center">
+  <img src="assets/icons/logo.svg" alt="GameZone Logo" width="84" />
+  <h1>GameZone — Play, Enjoy &amp; Repeat (15-in-1 Gaming Website)</h1>
+  <p>
+    <strong>15 playable HTML5 games</strong> built with pure HTML5, CSS3, Vanilla JavaScript ES6+, HTML5 Canvas, LocalStorage, Web Audio API, and SVG graphics — zero backend or external dependencies.
+  </p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?style=for-the-badge" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/Games-15%20Playable-8b5cf6?style=for-the-badge" alt="15 Playable Games" />
+    <img src="https://img.shields.io/badge/Offline-100%25%20Ready-10b981?style=for-the-badge" alt="Offline Ready" />
+  </p>
+  <br />
+  <img src="assets/images/hero-arcade.svg" alt="GameZone Arcade Showcase" width="460" />
+</div>
 
 ---
 
-## Included Games (Organized by Category)
+## Game Gallery (15-in-1 Showcase)
 
-### Puzzle
-1. **Tic Tac Toe (`games/tic-tac-toe.html`)** — 3×3 strategy game with PvC (Easy, Medium, Hard Minimax AI) & PvP, animated SVG winning line, and match scoreboard.
-2. **Memory Card Matching (`games/memory.html`)** — 3D emoji card flips with Fisher-Yates shuffle, Easy (`4×3`), Medium (`4×4`), and Hard (`6×6`) grids, and per-difficulty best time & moves.
-3. **2048 Puzzle (`games/2048.html`)** — Number-merging puzzle supporting `5×5`, `4×4`, and `3×3` grids, Undo stack, automatic saving per mode, and continue-after-2048 mode.
-4. **Tetris (`games/tetris.html`)** — Classic `10×20` falling-block puzzle with 7-bag piece generator, ghost block preview, Hold slot (`C`), wall-kick rotation, level speedups every 10 lines, and mobile buttons.
-5. **Candy Match (`games/candy-match.html`)** — `8×8` match-three puzzle with 6 candy types, Striped, Wrapped, and Color Bomb special candies, gravity cascades, Hint, auto-reshuffle, and Relax/Challenge/Time/Level modes.
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/tic-tac-toe.html">
+        <img src="assets/images/thumb-tic-tac-toe.svg" alt="Tic Tac Toe" width="240" /><br />
+        <strong>1. Tic Tac Toe</strong>
+      </a><br />
+      <sub>Puzzle • Minimax AI &amp; PvP</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/snake.html">
+        <img src="assets/images/thumb-snake.svg" alt="Snake Game" width="240" /><br />
+        <strong>2. Snake Game</strong>
+      </a><br />
+      <sub>Arcade • 60 FPS Smooth Canvas</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/memory.html">
+        <img src="assets/images/thumb-memory.svg" alt="Memory Card Matching" width="240" /><br />
+        <strong>3. Memory Card Matching</strong>
+      </a><br />
+      <sub>Puzzle • 3D Flip Emoji Pairs</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/rock-paper-scissors.html">
+        <img src="assets/images/thumb-rps.svg" alt="Rock Paper Scissors" width="240" /><br />
+        <strong>4. Rock Paper Scissors</strong>
+      </a><br />
+      <sub>Casual • Single, Bo3, Bo5 &amp; Unlimited</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/whack-a-mole.html">
+        <img src="assets/images/thumb-whack-a-mole.svg" alt="Whack-a-Mole" width="240" /><br />
+        <strong>5. Whack-a-Mole</strong>
+      </a><br />
+      <sub>Reaction • 30s Reflex Challenge</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/brick-breaker.html">
+        <img src="assets/images/thumb-brick-breaker.svg" alt="Brick Breaker" width="240" /><br />
+        <strong>6. Brick Breaker</strong>
+      </a><br />
+      <sub>Arcade • Multi-Level &amp; 5 Power-Ups</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/flappy-bird.html">
+        <img src="assets/images/thumb-flappy-bird.svg" alt="Flappy Bird" width="240" /><br />
+        <strong>7. Flappy Bird</strong>
+      </a><br />
+      <sub>Reaction • Day/Night, Skins &amp; Medals</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/2048.html">
+        <img src="assets/images/thumb-2048.svg" alt="2048 Puzzle" width="240" /><br />
+        <strong>8. 2048 Puzzle</strong>
+      </a><br />
+      <sub>Puzzle • 3×3, 4×4, 5×5 &amp; Auto-Save</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/car-racing.html">
+        <img src="assets/images/thumb-car-racing.svg" alt="Car Racing" width="240" /><br />
+        <strong>9. Car Racing</strong>
+      </a><br />
+      <sub>Racing • 3-Lane Highway &amp; Garage</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/bubble-shooter.html">
+        <img src="assets/images/thumb-bubble-shooter.svg" alt="Bubble Shooter" width="240" /><br />
+        <strong>10. Bubble Shooter</strong>
+      </a><br />
+      <sub>Arcade • Hex Grid, Swap &amp; Power Bubbles</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/tetris.html">
+        <img src="assets/images/thumb-tetris.svg" alt="Tetris" width="240" /><br />
+        <strong>11. Tetris</strong>
+      </a><br />
+      <sub>Puzzle • 7-Bag, Ghost &amp; Hold Slot</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/dinosaur-run.html">
+        <img src="assets/images/thumb-dinosaur-run.svg" alt="Dinosaur Run" width="240" /><br />
+        <strong>12. Dinosaur Run</strong>
+      </a><br />
+      <sub>Arcade • Jump, Duck &amp; Dino Skins</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/fruit-slice.html">
+        <img src="assets/images/thumb-fruit-slice.svg" alt="Fruit Slice" width="240" /><br />
+        <strong>13. Fruit Slice</strong>
+      </a><br />
+      <sub>Reaction • 10 Fruits &amp; Combo Swipes</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/basketball-shoot.html">
+        <img src="assets/images/thumb-basketball-shoot.svg" alt="Basketball Shoot" width="240" /><br />
+        <strong>14. Basketball Shoot</strong>
+      </a><br />
+      <sub>Sports • Trajectory Aim &amp; Moving Hoops</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/candy-match.html">
+        <img src="assets/images/thumb-candy-match.svg" alt="Candy Match" width="240" /><br />
+        <strong>15. Candy Match</strong>
+      </a><br />
+      <sub>Puzzle • 8×8 Match-3 &amp; Special Candies</sub>
+    </td>
+  </tr>
+</table>
 
-### Arcade
-6. **Snake Game (`games/snake.html`)** — Smooth 60 FPS Canvas Snake with 3-second countdown, progressive speed, 3 difficulties, Arrow/WASD/D-pad/swipe controls, and board-clear victory detection.
-7. **Brick Breaker (`games/brick-breaker.html`)** — Multi-level brick smasher with multi-hit armored bricks, 3 lives, 5 power-ups (Extra Life, Wide Paddle, Slow Ball, Multi-Ball, Power Ball), and anti-stuck physics.
-8. **Bubble Shooter (`games/bubble-shooter.html`)** — Staggered hexagonal grid shooter with full collision-aware trajectory preview, Next-bubble swap, BFS cluster popping & floating-drop detection, and Rainbow / Bomb / Color-Changer bubbles.
-9. **Dinosaur Run (`games/dinosaur-run.html`)** — Endless runner with animated jumping/ducking Dino, Day & Night cycle, cactus & flying obstacles, virtual coins, and unlockable Dino Skin Locker.
+---
 
-### Casual
-10. **Rock Paper Scissors (`games/rock-paper-scissors.html`)** — Animated hand duels with Single Round, Best of 3, Best of 5, and Unlimited modes, keyboard shortcuts (`R`, `P`, `S`), and round history.
+## Included Games by Category
 
-### Reaction
-11. **Whack-a-Mole (`games/whack-a-mole.html`)** — 3×3 animated mole grid with 30-second countdown, 3 speed modes, hit/miss tracking, and division-safe accuracy percentage.
-12. **Flappy Bird (`games/flappy-bird.html`)** — Original Canvas bird flight with delta-time gravity physics, Day/Night themes, 4 bird skins, 3 difficulty levels, countdown, and Bronze/Silver/Gold/Platinum medals.
-13. **Fruit Slice (`games/fruit-slice.html`)** — Swipe across 10 juicy fruits with juice splash particles & combo bonuses across Classic (3 lives + bombs), Zen (60s, no bombs), and Arcade (60s, specials + bomb penalty) modes.
-
-### Racing
-14. **Car Racing (`games/car-racing.html`)** — 3-lane endless highway racer with Day/Night environments, reachable escape-corridor traffic waves, virtual coin rewards, and an unlockable Car Garage.
-
-### Sports
-15. **Basketball Shoot (`games/basketball-shoot.html`)** — Interactive drag-and-release & keyboard basketball shooter with trajectory preview, backboard/rim physics, moving hoops, ball skins, court themes, and Practice/Time Attack/Challenge modes.
+- **Puzzle**: Tic Tac Toe, Memory Card Matching, 2048 Puzzle, Tetris, Candy Match
+- **Arcade**: Snake Game, Brick Breaker, Bubble Shooter, Dinosaur Run
+- **Casual**: Rock Paper Scissors
+- **Reaction**: Whack-a-Mole, Flappy Bird, Fruit Slice
+- **Racing**: Car Racing
+- **Sports**: Basketball Shoot
 
 ---
 
 ## Platform Features
 
 - **Dark & Light Theme**: Neon blue & purple dark gaming theme plus clean light mode, persisted in `localStorage`.
+- **Animated Custom Dropdowns & Global Live Search**: Custom glassmorphic select dropdowns with option filtering plus a navbar live search across all 15 games.
 - **Web Audio API Synthesizer**: Offline arcade sound effects across all 15 games with global mute and master volume control.
 - **Centralized LocalStorage + Migration & Fallback**: Preserves existing saved game statistics while safely handling missing or corrupted storage.
 - **Scoreboard & 28 Achievements**: Tracks total games, wins, losses, draws, virtual coins, per-game high scores, recent match history, and 28 unlockable badges.
@@ -45,10 +159,32 @@
 
 ---
 
+## Project Structure
+
+```text
+GameZone/
+├── index.html
+├── games.html
+├── scoreboard.html
+├── settings.html
+├── sync.bat                    # One-click GitHub add + commit + pull --rebase + push
+├── LICENSE                     # MIT License
+├── README.md
+├── games/                      # 15 playable game HTML pages
+├── css/                        # style.css, games.css, animations.css, responsive.css
+├── js/                         # Core modules + 15 game engines
+└── assets/                     # Local SVG icons, game thumbnails, and WAV sounds
+```
+
+---
+
 ## Step-by-Step Installation & Running Locally
 
 ### Option 1: Open Directly in Browser
-1. Download or clone the `GameZone` folder.
+1. Download or clone this repository:
+   ```bash
+   git clone https://github.com/princegoti13/GameZone.git
+   ```
 2. Open `index.html` in Chrome, Edge, Firefox, or Safari.
 
 ### Option 2: Run via Local Static Server
@@ -67,16 +203,28 @@ npx serve .
 
 ---
 
+## One-Click GitHub Sync (`sync.bat`)
+Double-click `sync.bat` inside the `GameZone` folder to automatically stage changes, commit with a timestamp, pull/rebase remote updates, and push to `origin/main`.
+
+---
+
 ## Free Deployment Instructions
 
 ### GitHub Pages
-1. Push the `GameZone` contents to a GitHub repository.
-2. Go to **Settings → Pages**, select **Deploy from a branch** (`main`, `/ (root)`), and save.
+1. Go to **Repository Settings → Pages** on GitHub.
+2. Under **Source**, choose **Deploy from a branch** (`main`, `/ (root)`), and click **Save**.
+3. Your site will be live at `https://princegoti13.github.io/GameZone/`.
 
 ### Netlify
-1. Log in to [Netlify](https://www.netlify.com/) and choose **Add new site → Deploy manually**.
-2. Drag and drop the `GameZone` folder (or link your repo with no build command and publish directory `.`).
+1. Log in to [Netlify](https://www.netlify.com/) and select **Add new site → Deploy manually** (or connect your GitHub repo).
+2. Set publish directory to `.` with no build command.
 
 ### Vercel
 1. Install Vercel CLI (`npm i -g vercel`) or import the repo on [Vercel](https://vercel.com/).
 2. Run `vercel` inside `GameZone` with Framework Preset **Other** and no build step.
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
