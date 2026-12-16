@@ -1250,6 +1250,8 @@
         return;
       }
 
+      initHomePage();
+      initGamesPage();
       showToast('Welcome to GameZone!', `Playing as ${result.player.name} (${result.player.mobile})`, '🎮');
     });
   }

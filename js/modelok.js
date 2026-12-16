@@ -413,6 +413,11 @@
       global.addEventListener('pageshow', () => {
         lockDashboard();
       });
+      global.addEventListener('storage', (e) => {
+        if (isUnlocked && (!e || !e.key || e.key === 'gamezone_platform_data_v1')) {
+          loadAndRender();
+        }
+      });
     }
   });
 })(window);
