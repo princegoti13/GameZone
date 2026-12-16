@@ -6,6 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'gamezone_platform_data_v1';
+  const DATA_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
   // Optional: Paste your Firebase Realtime Database URL (e.g. https://your-app-default-rtdb.firebaseio.com)
   // to collect player registrations & scores across multiple devices.
   const CLOUD_DB_URL = '';
@@ -397,8 +398,186 @@
   }
 
   function sanitizeMobile(mobile) {
-    const digits = String(mobile || '').replace(/\D/g, '').slice(0, 15);
-    return digits.length >= 10 && digits.length <= 15 ? digits : '';
+    const raw = String(mobile || '').trim();
+    return /^\d{10}$/.test(raw) ? raw : '';
+  }
+
+  function cloneJson(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function mergeWorkspaceFields(target, parsed) {
+    if (!parsed || typeof parsed !== 'object') return target;
+    if (parsed.settings && typeof parsed.settings === 'object') {
+      target.settings.playerName = sanitizeName(parsed.settings.playerName);
+      target.settings.theme = parsed.settings.theme === 'light' ? 'light' : 'dark';
+      target.settings.soundEnabled = typeof parsed.settings.soundEnabled === 'boolean' ? parsed.settings.soundEnabled : true;
+      const vol = Number(parsed.settings.volume);
+      target.settings.volume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : 0.7;
+      target.settings.defaultDifficulty = ['easy', 'medium', 'hard'].includes(parsed.settings.defaultDifficulty)
+        ? parsed.settings.defaultDifficulty
+        : 'medium';
+      target.settings.reducedMotion = Boolean(parsed.settings.reducedMotion);
+    }
+
+    if (parsed.highScores && typeof parsed.highScores === 'object') {
+      const hs = parsed.highScores;
+      if (hs['tic-tac-toe']) {
+        target.highScores['tic-tac-toe'].wins = Math.max(0, Number(hs['tic-tac-toe'].wins) || 0);
+      }
+      mergeDiffScores(target.highScores.snake, hs.snake, ['easy', 'medium', 'hard']);
+      if (hs.memory) {
+        ['easy', 'medium', 'hard'].forEach((d) => {
+          const src = hs.memory[d];
+          if (src && typeof src === 'object') {
+            target.highScores.memory[d].bestTime =
+              typeof src.bestTime === 'number' && src.bestTime > 0 ? src.bestTime : null;
+            target.highScores.memory[d].minMoves =
+              typeof src.minMoves === 'number' && src.minMoves > 0 ? src.minMoves : null;
+          }
+        });
+      }
+      if (hs['rock-paper-scissors']) {
+        target.highScores['rock-paper-scissors'].wins = Math.max(0, Number(hs['rock-paper-scissors'].wins) || 0);
+        target.highScores['rock-paper-scissors'].bestStreak = Math.max(0, Number(hs['rock-paper-scissors'].bestStreak) || 0);
+      }
+      mergeDiffScores(target.highScores['whack-a-mole'], hs['whack-a-mole'], ['easy', 'medium', 'hard']);
+      mergeDiffScores(target.highScores['brick-breaker'], hs['brick-breaker'], ['easy', 'medium', 'hard', 'maxLevel']);
+      mergeDiffScores(target.highScores['flappy-bird'], hs['flappy-bird'], ['easy', 'medium', 'hard']);
+      mergeDiffScores(target.highScores['2048'], hs['2048'], ['easy', 'classic', 'hard']);
+      mergeDiffScores(target.highScores['car-racing'], hs['car-racing'], ['easy', 'medium', 'hard', 'bestDistance']);
+      mergeDiffScores(target.highScores['bubble-shooter'], hs['bubble-shooter'], ['easy', 'medium', 'hard', 'maxLevel']);
+      mergeDiffScores(target.highScores.tetris, hs.tetris, ['easy', 'medium', 'hard', 'bestLines']);
+      mergeDiffScores(target.highScores['dinosaur-run'], hs['dinosaur-run'], ['easy', 'medium', 'hard', 'bestDistance']);
+      mergeDiffScores(target.highScores['fruit-slice'], hs['fruit-slice'], ['classic', 'zen', 'arcade']);
+      mergeDiffScores(target.highScores['basketball-shoot'], hs['basketball-shoot'], ['practice', 'time', 'challenge']);
+      mergeDiffScores(target.highScores['candy-match'], hs['candy-match'], ['relax', 'challenge', 'time', 'level', 'maxLevel']);
+    }
+
+    if (parsed.stats && typeof parsed.stats === 'object') {
+      target.stats.totalPlayed = Math.max(0, Number(parsed.stats.totalPlayed) || 0);
+      target.stats.totalWins = Math.max(0, Number(parsed.stats.totalWins) || 0);
+      target.stats.totalLosses = Math.max(0, Number(parsed.stats.totalLosses) || 0);
+      target.stats.totalDraws = Math.max(0, Number(parsed.stats.totalDraws) || 0);
+      target.stats.bestMemoryTime =
+        typeof parsed.stats.bestMemoryTime === 'number' && parsed.stats.bestMemoryTime > 0
+          ? parsed.stats.bestMemoryTime
+          : null;
+      if (parsed.stats.gamesPlayedByGame && typeof parsed.stats.gamesPlayedByGame === 'object') {
+        Object.keys(target.stats.gamesPlayedByGame).forEach((g) => {
+          target.stats.gamesPlayedByGame[g] = Math.max(0, Number(parsed.stats.gamesPlayedByGame[g]) || 0);
+        });
+      }
+      if (parsed.stats.cumulative && typeof parsed.stats.cumulative === 'object') {
+        Object.keys(target.stats.cumulative).forEach((k) => {
+          target.stats.cumulative[k] = Math.max(0, Number(parsed.stats.cumulative[k]) || 0);
+        });
+      }
+    }
+
+    if (parsed.garage && typeof parsed.garage === 'object') {
+      if (Array.isArray(parsed.garage.unlockedCars)) {
+        target.garage.unlockedCars = [...new Set(['neon-gt', ...parsed.garage.unlockedCars.filter((c) => typeof c === 'string')])];
+      }
+      if (typeof parsed.garage.selectedCar === 'string' && target.garage.unlockedCars.includes(parsed.garage.selectedCar)) {
+        target.garage.selectedCar = parsed.garage.selectedCar;
+      }
+    }
+
+    if (parsed.dinoGarage && typeof parsed.dinoGarage === 'object') {
+      if (Array.isArray(parsed.dinoGarage.unlockedSkins)) {
+        target.dinoGarage.unlockedSkins = [...new Set(['cyber-rex', ...parsed.dinoGarage.unlockedSkins.filter((c) => typeof c === 'string')])];
+      }
+      if (typeof parsed.dinoGarage.selectedSkin === 'string' && target.dinoGarage.unlockedSkins.includes(parsed.dinoGarage.selectedSkin)) {
+        target.dinoGarage.selectedSkin = parsed.dinoGarage.selectedSkin;
+      }
+    }
+
+    if (parsed.saved2048 && typeof parsed.saved2048 === 'object') {
+      ['easy', 'classic', 'hard'].forEach((m) => {
+        if (parsed.saved2048[m] && Array.isArray(parsed.saved2048[m].grid)) {
+          target.saved2048[m] = cloneJson(parsed.saved2048[m]);
+        }
+      });
+    }
+
+    if (Array.isArray(parsed.history)) {
+      target.history = cloneJson(parsed.history.filter((item) => item && typeof item.gameId === 'string').slice(0, 100));
+    }
+
+    const validIds = new Set(GAMES_CATALOG.map((g) => g.id));
+    if (Array.isArray(parsed.favorites)) {
+      target.favorites = [...new Set(parsed.favorites.filter((id) => validIds.has(id)))];
+    }
+
+    if (Array.isArray(parsed.recentlyPlayed)) {
+      target.recentlyPlayed = cloneJson(
+        parsed.recentlyPlayed.filter((item) => item && validIds.has(item.gameId)).slice(0, 8)
+      );
+    }
+
+    if (Array.isArray(parsed.achievements)) {
+      target.achievements = [...new Set(parsed.achievements.filter((a) => typeof a === 'string'))];
+    }
+
+    if (parsed.difficultyPrefs && typeof parsed.difficultyPrefs === 'object') {
+      Object.keys(target.difficultyPrefs).forEach((g) => {
+        if (typeof parsed.difficultyPrefs[g] === 'string') {
+          target.difficultyPrefs[g] = parsed.difficultyPrefs[g];
+        }
+      });
+    }
+    return target;
+  }
+
+  function extractWorkspaceSnapshot(data) {
+    return cloneJson({
+      settings: data.settings,
+      highScores: data.highScores,
+      stats: data.stats,
+      garage: data.garage,
+      dinoGarage: data.dinoGarage,
+      saved2048: data.saved2048,
+      history: data.history,
+      favorites: data.favorites,
+      recentlyPlayed: data.recentlyPlayed,
+      achievements: data.achievements,
+      difficultyPrefs: data.difficultyPrefs
+    });
+  }
+
+  function applyWorkspaceSnapshot(data, snapshot, keepUiPrefs) {
+    const fresh = createDefaultData();
+    const preservedTheme = keepUiPrefs && data.settings ? data.settings.theme : fresh.settings.theme;
+    const preservedSound = keepUiPrefs && data.settings ? data.settings.soundEnabled : fresh.settings.soundEnabled;
+    const preservedVol = keepUiPrefs && data.settings ? data.settings.volume : fresh.settings.volume;
+    const preservedMotion = keepUiPrefs && data.settings ? data.settings.reducedMotion : fresh.settings.reducedMotion;
+
+    if (snapshot && typeof snapshot === 'object') {
+      mergeWorkspaceFields(fresh, snapshot);
+    }
+    data.settings = fresh.settings;
+    if (keepUiPrefs) {
+      data.settings.theme = preservedTheme;
+      data.settings.soundEnabled = preservedSound;
+      data.settings.volume = preservedVol;
+      data.settings.reducedMotion = preservedMotion;
+    }
+    data.highScores = fresh.highScores;
+    data.stats = fresh.stats;
+    data.garage = fresh.garage;
+    data.dinoGarage = fresh.dinoGarage;
+    data.saved2048 = fresh.saved2048;
+    data.history = fresh.history;
+    data.favorites = fresh.favorites;
+    data.recentlyPlayed = fresh.recentlyPlayed;
+    data.achievements = fresh.achievements;
+    data.difficultyPrefs = fresh.difficultyPrefs;
+  }
+
+  function resetWorkspaceToFresh(data, playerName) {
+    applyWorkspaceSnapshot(data, null, true);
+    data.settings.playerName = sanitizeName(playerName || 'Player 1');
   }
 
   function createPlayerRecord(name, mobile, now) {
@@ -414,8 +593,10 @@
       totalScore: 0,
       gameBestScores: {},
       gameScores: {},
+      cycleStartedAt: ts,
       registeredAt: ts,
-      lastActiveAt: ts
+      lastActiveAt: ts,
+      profileData: null
     };
   }
 
@@ -423,7 +604,9 @@
     if (!src || typeof src !== 'object') return null;
     const cleanMobile = sanitizeMobile(src.mobile || id);
     if (!cleanMobile) return null;
-    const rec = createPlayerRecord(src.name, cleanMobile, Number(src.registeredAt) || Date.now());
+    const regTs = Number(src.registeredAt) || Date.now();
+    const rec = createPlayerRecord(src.name, cleanMobile, regTs);
+    rec.cycleStartedAt = Number(src.cycleStartedAt) || regTs;
     rec.totalPlayed = Math.max(0, Number(src.totalPlayed) || 0);
     rec.totalWins = Math.max(0, Number(src.totalWins) || 0);
     rec.totalLosses = Math.max(0, Number(src.totalLosses) || 0);
@@ -448,7 +631,63 @@
         }
       });
     }
+    if (src.profileData && typeof src.profileData === 'object') {
+      const normalizedWorkspace = createDefaultData();
+      mergeWorkspaceFields(normalizedWorkspace, src.profileData);
+      rec.profileData = extractWorkspaceSnapshot(normalizedWorkspace);
+    }
     return rec;
+  }
+
+  function deleteCloudPlayer(pid) {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !pid || typeof global.fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      return global.fetch(`${base}/players/${encodeURIComponent(pid)}.json`, {
+        method: 'DELETE'
+      })
+        .then((res) => Boolean(res && res.ok))
+        .catch(() => false);
+    } catch (_err) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function isRecordExpired(rec, now) {
+    if (!rec || typeof rec !== 'object') return true;
+    const startTs = Number(rec.cycleStartedAt) || Number(rec.registeredAt) || 0;
+    return !startTs || (now - startTs) >= DATA_RETENTION_MS;
+  }
+
+  function pruneExpiredPlayers(data, now) {
+    const ts = now || Date.now();
+    let changed = false;
+    let activeExpired = false;
+    if (data.playersRegistry && typeof data.playersRegistry === 'object') {
+      Object.keys(data.playersRegistry).forEach((pid) => {
+        const rec = data.playersRegistry[pid];
+        if (isRecordExpired(rec, ts)) {
+          delete data.playersRegistry[pid];
+          deleteCloudPlayer(pid);
+          changed = true;
+          if (data.activePlayer && data.activePlayer.id === pid) {
+            activeExpired = true;
+          }
+        }
+      });
+    }
+    if (data.activePlayer) {
+      const ap = data.activePlayer;
+      const apStart = Number(ap.cycleStartedAt) || Number(ap.registeredAt) || 0;
+      if (activeExpired || !apStart || (ts - apStart) >= DATA_RETENTION_MS || (data.playersRegistry && !data.playersRegistry[ap.id])) {
+        data.activePlayer = null;
+        resetWorkspaceToFresh(data, 'Player 1');
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   function syncPlayerToCloud(playerRecord) {
@@ -494,125 +733,7 @@
     const def = createDefaultData();
     if (!parsed || typeof parsed !== 'object') return def;
 
-    if (parsed.settings && typeof parsed.settings === 'object') {
-      def.settings.playerName = sanitizeName(parsed.settings.playerName);
-      def.settings.theme = parsed.settings.theme === 'light' ? 'light' : 'dark';
-      def.settings.soundEnabled = typeof parsed.settings.soundEnabled === 'boolean' ? parsed.settings.soundEnabled : true;
-      const vol = Number(parsed.settings.volume);
-      def.settings.volume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : 0.7;
-      def.settings.defaultDifficulty = ['easy', 'medium', 'hard'].includes(parsed.settings.defaultDifficulty)
-        ? parsed.settings.defaultDifficulty
-        : 'medium';
-      def.settings.reducedMotion = Boolean(parsed.settings.reducedMotion);
-    }
-
-    if (parsed.highScores && typeof parsed.highScores === 'object') {
-      const hs = parsed.highScores;
-      if (hs['tic-tac-toe']) {
-        def.highScores['tic-tac-toe'].wins = Math.max(0, Number(hs['tic-tac-toe'].wins) || 0);
-      }
-      mergeDiffScores(def.highScores.snake, hs.snake, ['easy', 'medium', 'hard']);
-      if (hs.memory) {
-        ['easy', 'medium', 'hard'].forEach((d) => {
-          const src = hs.memory[d];
-          if (src && typeof src === 'object') {
-            def.highScores.memory[d].bestTime =
-              typeof src.bestTime === 'number' && src.bestTime > 0 ? src.bestTime : null;
-            def.highScores.memory[d].minMoves =
-              typeof src.minMoves === 'number' && src.minMoves > 0 ? src.minMoves : null;
-          }
-        });
-      }
-      if (hs['rock-paper-scissors']) {
-        def.highScores['rock-paper-scissors'].wins = Math.max(0, Number(hs['rock-paper-scissors'].wins) || 0);
-        def.highScores['rock-paper-scissors'].bestStreak = Math.max(0, Number(hs['rock-paper-scissors'].bestStreak) || 0);
-      }
-      mergeDiffScores(def.highScores['whack-a-mole'], hs['whack-a-mole'], ['easy', 'medium', 'hard']);
-      mergeDiffScores(def.highScores['brick-breaker'], hs['brick-breaker'], ['easy', 'medium', 'hard', 'maxLevel']);
-      mergeDiffScores(def.highScores['flappy-bird'], hs['flappy-bird'], ['easy', 'medium', 'hard']);
-      mergeDiffScores(def.highScores['2048'], hs['2048'], ['easy', 'classic', 'hard']);
-      mergeDiffScores(def.highScores['car-racing'], hs['car-racing'], ['easy', 'medium', 'hard', 'bestDistance']);
-      mergeDiffScores(def.highScores['bubble-shooter'], hs['bubble-shooter'], ['easy', 'medium', 'hard', 'maxLevel']);
-      mergeDiffScores(def.highScores.tetris, hs.tetris, ['easy', 'medium', 'hard', 'bestLines']);
-      mergeDiffScores(def.highScores['dinosaur-run'], hs['dinosaur-run'], ['easy', 'medium', 'hard', 'bestDistance']);
-      mergeDiffScores(def.highScores['fruit-slice'], hs['fruit-slice'], ['classic', 'zen', 'arcade']);
-      mergeDiffScores(def.highScores['basketball-shoot'], hs['basketball-shoot'], ['practice', 'time', 'challenge']);
-      mergeDiffScores(def.highScores['candy-match'], hs['candy-match'], ['relax', 'challenge', 'time', 'level', 'maxLevel']);
-    }
-
-    if (parsed.stats && typeof parsed.stats === 'object') {
-      def.stats.totalPlayed = Math.max(0, Number(parsed.stats.totalPlayed) || 0);
-      def.stats.totalWins = Math.max(0, Number(parsed.stats.totalWins) || 0);
-      def.stats.totalLosses = Math.max(0, Number(parsed.stats.totalLosses) || 0);
-      def.stats.totalDraws = Math.max(0, Number(parsed.stats.totalDraws) || 0);
-      def.stats.bestMemoryTime =
-        typeof parsed.stats.bestMemoryTime === 'number' && parsed.stats.bestMemoryTime > 0
-          ? parsed.stats.bestMemoryTime
-          : null;
-      if (parsed.stats.gamesPlayedByGame && typeof parsed.stats.gamesPlayedByGame === 'object') {
-        Object.keys(def.stats.gamesPlayedByGame).forEach((g) => {
-          def.stats.gamesPlayedByGame[g] = Math.max(0, Number(parsed.stats.gamesPlayedByGame[g]) || 0);
-        });
-      }
-      if (parsed.stats.cumulative && typeof parsed.stats.cumulative === 'object') {
-        Object.keys(def.stats.cumulative).forEach((k) => {
-          def.stats.cumulative[k] = Math.max(0, Number(parsed.stats.cumulative[k]) || 0);
-        });
-      }
-    }
-
-    if (parsed.garage && typeof parsed.garage === 'object') {
-      if (Array.isArray(parsed.garage.unlockedCars)) {
-        def.garage.unlockedCars = [...new Set(['neon-gt', ...parsed.garage.unlockedCars.filter((c) => typeof c === 'string')])];
-      }
-      if (typeof parsed.garage.selectedCar === 'string' && def.garage.unlockedCars.includes(parsed.garage.selectedCar)) {
-        def.garage.selectedCar = parsed.garage.selectedCar;
-      }
-    }
-
-    if (parsed.dinoGarage && typeof parsed.dinoGarage === 'object') {
-      if (Array.isArray(parsed.dinoGarage.unlockedSkins)) {
-        def.dinoGarage.unlockedSkins = [...new Set(['cyber-rex', ...parsed.dinoGarage.unlockedSkins.filter((c) => typeof c === 'string')])];
-      }
-      if (typeof parsed.dinoGarage.selectedSkin === 'string' && def.dinoGarage.unlockedSkins.includes(parsed.dinoGarage.selectedSkin)) {
-        def.dinoGarage.selectedSkin = parsed.dinoGarage.selectedSkin;
-      }
-    }
-
-    if (parsed.saved2048 && typeof parsed.saved2048 === 'object') {
-      ['easy', 'classic', 'hard'].forEach((m) => {
-        if (parsed.saved2048[m] && Array.isArray(parsed.saved2048[m].grid)) {
-          def.saved2048[m] = parsed.saved2048[m];
-        }
-      });
-    }
-
-    if (Array.isArray(parsed.history)) {
-      def.history = parsed.history.filter((item) => item && typeof item.gameId === 'string').slice(0, 100);
-    }
-
-    const validIds = new Set(GAMES_CATALOG.map((g) => g.id));
-    if (Array.isArray(parsed.favorites)) {
-      def.favorites = [...new Set(parsed.favorites.filter((id) => validIds.has(id)))];
-    }
-
-    if (Array.isArray(parsed.recentlyPlayed)) {
-      def.recentlyPlayed = parsed.recentlyPlayed
-        .filter((item) => item && validIds.has(item.gameId))
-        .slice(0, 8);
-    }
-
-    if (Array.isArray(parsed.achievements)) {
-      def.achievements = [...new Set(parsed.achievements.filter((a) => typeof a === 'string'))];
-    }
-
-    if (parsed.difficultyPrefs && typeof parsed.difficultyPrefs === 'object') {
-      Object.keys(def.difficultyPrefs).forEach((g) => {
-        if (typeof parsed.difficultyPrefs[g] === 'string') {
-          def.difficultyPrefs[g] = parsed.difficultyPrefs[g];
-        }
-      });
-    }
+    mergeWorkspaceFields(def, parsed);
 
     if (parsed.playersRegistry && typeof parsed.playersRegistry === 'object') {
       Object.keys(parsed.playersRegistry).forEach((pid) => {
@@ -629,15 +750,20 @@
         ? parsed.activePlayer.name.replace(/[<>]/g, '').trim().slice(0, 24)
         : '';
       if (cleanMobile && rawName) {
+        const regTs = Number(parsed.activePlayer.registeredAt) || Date.now();
+        const cycleTs = Number(parsed.activePlayer.cycleStartedAt) || regTs;
         def.activePlayer = {
           id: cleanMobile,
           name: rawName,
           mobile: cleanMobile,
-          registeredAt: Number(parsed.activePlayer.registeredAt) || Date.now(),
+          cycleStartedAt: cycleTs,
+          registeredAt: regTs,
           lastActiveAt: Number(parsed.activePlayer.lastActiveAt) || Date.now()
         };
         if (!def.playersRegistry[cleanMobile]) {
-          def.playersRegistry[cleanMobile] = createPlayerRecord(rawName, cleanMobile, def.activePlayer.registeredAt);
+          def.playersRegistry[cleanMobile] = createPlayerRecord(rawName, cleanMobile, regTs);
+          def.playersRegistry[cleanMobile].cycleStartedAt = cycleTs;
+          def.playersRegistry[cleanMobile].profileData = extractWorkspaceSnapshot(def);
         }
       }
     }
@@ -654,7 +780,11 @@
           saveData(initial);
           return initial;
         }
-        return deepMergeDefaults(JSON.parse(raw));
+        const merged = deepMergeDefaults(JSON.parse(raw));
+        if (pruneExpiredPlayers(merged, Date.now())) {
+          saveData(merged);
+        }
+        return merged;
       } catch (_err) {
         const fallback = createDefaultData();
         saveData(fallback);
@@ -663,11 +793,19 @@
     }
     if (!memoryFallback) {
       memoryFallback = createDefaultData();
+    } else if (pruneExpiredPlayers(memoryFallback, Date.now())) {
+      saveData(memoryFallback);
     }
     return memoryFallback;
   }
 
   function saveData(data) {
+    if (data && data.activePlayer && data.activePlayer.id && data.playersRegistry) {
+      const pid = data.activePlayer.id;
+      if (data.playersRegistry[pid]) {
+        data.playersRegistry[pid].profileData = extractWorkspaceSnapshot(data);
+      }
+    }
     memoryFallback = data;
     if (isStorageAvailable()) {
       try {
@@ -1074,41 +1212,65 @@
       }
       const cleanMobile = sanitizeMobile(mobile);
       if (!cleanMobile) {
-        return { ok: false, error: 'Please enter a valid mobile number (10 to 15 digits).' };
+        return { ok: false, error: 'Please enter a valid 10-digit mobile number (digits only).' };
       }
       const data = loadData();
       const now = Date.now();
+      pruneExpiredPlayers(data, now);
+
+      if (data.activePlayer && data.activePlayer.id && data.playersRegistry[data.activePlayer.id]) {
+        data.playersRegistry[data.activePlayer.id].profileData = extractWorkspaceSnapshot(data);
+      }
+
       let record = data.playersRegistry[cleanMobile];
-      if (!record) {
+      let restored = false;
+      if (!record || isRecordExpired(record, now)) {
+        resetWorkspaceToFresh(data, cleanName);
         record = createPlayerRecord(cleanName, cleanMobile, now);
+        record.profileData = extractWorkspaceSnapshot(data);
       } else {
+        restored = true;
+        if (record.profileData) {
+          applyWorkspaceSnapshot(data, record.profileData, true);
+        }
         record.name = cleanName;
         record.lastActiveAt = now;
+        data.settings.playerName = cleanName;
+        record.profileData = extractWorkspaceSnapshot(data);
       }
       data.playersRegistry[cleanMobile] = record;
       data.activePlayer = {
         id: cleanMobile,
         name: cleanName,
         mobile: cleanMobile,
+        cycleStartedAt: record.cycleStartedAt,
         registeredAt: record.registeredAt,
         lastActiveAt: now
       };
-      data.settings.playerName = cleanName;
       saveData(data);
       syncPlayerToCloud(record);
-      return { ok: true, player: data.activePlayer, record };
+      return { ok: true, restored, player: data.activePlayer, record };
     },
     switchPlayer() {
       const data = loadData();
+      if (data.activePlayer && data.activePlayer.id && data.playersRegistry[data.activePlayer.id]) {
+        data.playersRegistry[data.activePlayer.id].profileData = extractWorkspaceSnapshot(data);
+        data.playersRegistry[data.activePlayer.id].lastActiveAt = Date.now();
+      }
       data.activePlayer = null;
+      resetWorkspaceToFresh(data, 'Player 1');
       saveData(data);
       return true;
     },
     getAllPlayers() {
       const data = loadData();
-      return Object.values(data.playersRegistry || {}).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+      const now = Date.now();
+      return Object.values(data.playersRegistry || {})
+        .filter((rec) => !isRecordExpired(rec, now))
+        .sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
     },
     async fetchAllPlayersWithCloud() {
+      const now = Date.now();
       const localList = this.getAllPlayers();
       if (!this.isCloudConfigured()) {
         return { players: localList, source: 'local' };
@@ -1123,7 +1285,7 @@
       });
       Object.keys(cloudMap).forEach((pid) => {
         const remote = normalizePlayerRecord(pid, cloudMap[pid]);
-        if (!remote) return;
+        if (!remote || isRecordExpired(remote, now)) return;
         const local = merged[remote.id];
         if (!local) {
           merged[remote.id] = remote;
@@ -1152,6 +1314,7 @@
             totalScore: Math.max(local.totalScore || 0, remote.totalScore || 0),
             gameBestScores: mergedBest,
             gameScores: mergedGameScores,
+            cycleStartedAt: Math.min(local.cycleStartedAt || local.registeredAt, remote.cycleStartedAt || remote.registeredAt),
             registeredAt: Math.min(local.registeredAt || remote.registeredAt, remote.registeredAt || local.registeredAt),
             lastActiveAt: Math.max(local.lastActiveAt || 0, remote.lastActiveAt || 0)
           };

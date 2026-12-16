@@ -217,8 +217,11 @@
     foot.className = 'player-admin-card__foot';
     const regSpan = document.createElement('span');
     regSpan.textContent = `Joined: ${formatDate(player.registeredAt)}`;
+    const cycleStart = Number(player.cycleStartedAt) || Number(player.registeredAt) || Date.now();
+    const msLeft = Math.max(0, (cycleStart + 7 * 24 * 60 * 60 * 1000) - Date.now());
+    const daysLeft = Math.max(1, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
     const activeSpan = document.createElement('span');
-    activeSpan.textContent = `Last: ${formatDate(player.lastActiveAt)}`;
+    activeSpan.textContent = `Resets in ${daysLeft}d · Last: ${formatDate(player.lastActiveAt)}`;
     foot.appendChild(regSpan);
     foot.appendChild(activeSpan);
 

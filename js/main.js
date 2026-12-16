@@ -1174,8 +1174,9 @@
     mobileInput.type = 'tel';
     mobileInput.className = 'form-control';
     mobileInput.placeholder = 'Enter 10-digit mobile number';
-    mobileInput.maxLength = 15;
+    mobileInput.maxLength = 10;
     mobileInput.required = true;
+    mobileInput.setAttribute('pattern', '\\d{10}');
     mobileInput.setAttribute('inputmode', 'numeric');
     mobileInput.autocomplete = 'tel';
     mobileGroup.appendChild(mobileLabel);
@@ -1222,7 +1223,13 @@
     }
 
     nameInput.addEventListener('input', () => errBox.classList.remove('is-visible'));
-    mobileInput.addEventListener('input', () => errBox.classList.remove('is-visible'));
+    mobileInput.addEventListener('input', () => {
+      const digitsOnly = mobileInput.value.replace(/\D/g, '').slice(0, 10);
+      if (mobileInput.value !== digitsOnly) {
+        mobileInput.value = digitsOnly;
+      }
+      errBox.classList.remove('is-visible');
+    });
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
