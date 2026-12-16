@@ -251,6 +251,7 @@
     const totalPlayersEl = document.getElementById('admin-total-players');
     const totalSessionsEl = document.getElementById('admin-total-sessions');
     const syncBadge = document.getElementById('admin-sync-badge');
+    const cloudBanner = document.getElementById('admin-cloud-banner');
 
     let isUnlocked = false;
     let allPlayers = [];
@@ -299,6 +300,9 @@
 
     async function loadAndRender() {
       if (!isUnlocked) return;
+      if (cloudBanner) {
+        cloudBanner.hidden = typeof Storage.isCloudConfigured === 'function' ? Storage.isCloudConfigured() : true;
+      }
       allPlayers = Storage.getAllPlayers();
       renderCards();
       if (typeof Storage.fetchAllPlayersWithCloud === 'function') {
@@ -307,6 +311,9 @@
           allPlayers = res.players;
           if (syncBadge) {
             syncBadge.textContent = res.source === 'cloud' ? '☁️ Cloud + Local Sync' : '💾 Local Storage';
+          }
+          if (cloudBanner && res.source === 'cloud') {
+            cloudBanner.hidden = true;
           }
           renderCards();
         }

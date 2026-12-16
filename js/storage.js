@@ -696,11 +696,16 @@
     }
     try {
       const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
-      return global.fetch(`${base}/players/${encodeURIComponent(playerRecord.id)}.json`, {
+      const body = JSON.stringify(playerRecord);
+      const opts = {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(playerRecord)
-      })
+        body
+      };
+      if (body.length < 60000) {
+        opts.keepalive = true;
+      }
+      return global.fetch(`${base}/players/${encodeURIComponent(playerRecord.id)}.json`, opts)
         .then((res) => Boolean(res && res.ok))
         .catch(() => false);
     } catch (_err) {
