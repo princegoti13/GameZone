@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="GameZone Admin Dashboard — Player registration data and game scores." />
+  <meta name="description" content="GameZone — Restricted Portal." />
   <meta name="gz-base" content="" />
-  <title>PG Admin Dashboard — GameZone</title>
+  <title>GameZone Portal</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
   <script>
     try {
@@ -21,7 +21,7 @@
 <body>
   <div id="page-loader" class="page-loader" aria-hidden="true">
     <div class="loader-spinner"></div>
-    <span>Loading Admin Dashboard...</span>
+    <span>Loading...</span>
   </div>
 
   <div class="bg-mesh" aria-hidden="true">
@@ -55,27 +55,54 @@
     </div>
   </header>
 
-  <main id="pgadmin-page" class="container section">
-    <div class="admin-hero">
-      <div>
-        <span class="section-label">Admin Dashboard</span>
-        <h1 class="section-title">Player Data &amp; Scores</h1>
-      </div>
-      <div class="admin-summary-pills">
-        <span class="stat-pill">👥 Players: <strong id="admin-total-players">0</strong></span>
-        <span class="stat-pill">🎮 Sessions: <strong id="admin-total-sessions">0</strong></span>
-        <span class="stat-pill" id="admin-sync-badge">💾 Local Storage</span>
-      </div>
-    </div>
+  <main id="modelok-page" class="container section">
+    <section id="modelok-lock-screen" class="modelok-lock-wrap">
+      <div id="modelok-auth-card" class="glass-card player-gate-card anim-pop">
+        <div class="player-gate-badge">🔐</div>
+        <h1 class="player-gate-title">Restricted Access</h1>
+        <p class="player-gate-subtitle">Enter the access password to view player data and game scores.</p>
 
-    <div class="glass-card admin-toolbar">
-      <div class="admin-search-wrap">
-        <input id="admin-player-search" type="search" class="form-control" placeholder="Search player name or mobile number..." aria-label="Search player name or mobile number" />
-      </div>
-      <button id="admin-refresh-btn" type="button" class="btn btn--secondary btn--sm">🔄 Refresh Data</button>
-    </div>
+        <form id="modelok-auth-form" class="player-gate-form" novalidate>
+          <div class="contact-field">
+            <label for="modelok-password-input">Password</label>
+            <div class="password-input-wrap">
+              <input id="modelok-password-input" type="password" class="form-control" placeholder="Enter password" autocomplete="current-password" required />
+              <button id="modelok-toggle-vis" type="button" class="icon-btn password-toggle-btn" aria-label="Show or hide password" title="Show/Hide Password">👁️</button>
+            </div>
+          </div>
 
-    <div id="admin-players-grid" class="admin-players-grid"></div>
+          <div id="modelok-auth-error" class="player-gate-error" role="alert"></div>
+
+          <button id="modelok-unlock-btn" type="submit" class="btn btn--primary">Unlock Dashboard 🔓</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="modelok-dashboard" hidden>
+      <div class="admin-hero">
+        <div>
+          <span class="section-label">Admin Dashboard</span>
+          <h1 class="section-title">Player Data &amp; Scores</h1>
+        </div>
+        <div class="admin-summary-pills">
+          <span class="stat-pill">👥 Players: <strong id="admin-total-players">0</strong></span>
+          <span class="stat-pill">🎮 Sessions: <strong id="admin-total-sessions">0</strong></span>
+          <span class="stat-pill" id="admin-sync-badge">💾 Local Storage</span>
+        </div>
+      </div>
+
+      <div class="glass-card admin-toolbar">
+        <div class="admin-search-wrap">
+          <input id="admin-player-search" type="search" class="form-control" placeholder="Search player name or mobile number..." aria-label="Search player name or mobile number" />
+        </div>
+        <div class="admin-toolbar-actions">
+          <button id="admin-refresh-btn" type="button" class="btn btn--secondary btn--sm">🔄 Refresh Data</button>
+          <button id="modelok-lock-btn" type="button" class="btn btn--danger btn--sm">🔒 Lock</button>
+        </div>
+      </div>
+
+      <div id="admin-players-grid" class="admin-players-grid"></div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -98,6 +125,6 @@
   <script defer src="js/audio.js"></script>
   <script defer src="js/achievements.js"></script>
   <script defer src="js/main.js"></script>
-  <script defer src="js/pgadmin.js"></script>
+  <script defer src="js/modelok.js"></script>
 </body>
 </html>

@@ -1111,7 +1111,7 @@
   }
 
   function initPlayerGate() {
-    if (document.getElementById('pgadmin-page')) return;
+    if (document.getElementById('modelok-page')) return;
     if (!global.GameZone || !global.GameZone.Storage) return;
 
     const Storage = global.GameZone.Storage;

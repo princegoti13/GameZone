@@ -1853,7 +1853,7 @@ body.gate-locked {
   color: var(--text-muted);
 }
 
-/* ---------- Hidden Admin Dashboard (pgadmin.html) ---------- */
+/* ---------- Dashboard Cards & Portal Gate ---------- */
 .admin-hero {
   display: flex;
   flex-wrap: wrap;
@@ -2016,4 +2016,37 @@ body.gate-locked {
   color: var(--text-muted);
   margin-top: auto;
   padding-top: 6px;
+}
+
+.modelok-lock-wrap {
+  min-height: 62vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap .form-control {
+  padding-right: 46px;
+  width: 100%;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+}
+
+.admin-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

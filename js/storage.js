@@ -7,7 +7,7 @@
 
   const STORAGE_KEY = 'gamezone_platform_data_v1';
   // Optional: Paste your Firebase Realtime Database URL (e.g. https://your-app-default-rtdb.firebaseio.com)
-  // to collect player registrations & scores across multiple devices in pgadmin.html.
+  // to collect player registrations & scores across multiple devices.
   const CLOUD_DB_URL = '';
 
   const GAMES_CATALOG = [

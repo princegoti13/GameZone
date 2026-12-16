@@ -1,0 +1,385 @@
+/**
+ * GameZone — Password-Protected Admin Portal (modelok.html)
+ * Uses irreversible salted SHA-256 hash verification; no plaintext password is stored anywhere.
+ * Renders player data and game scores card-wise safely using textContent only after unlock.
+ */
+(function (global) {
+  'use strict';
+
+  const AUTH_SALT = 'gz::mlk::2026::';
+  const EXPECTED_DIGEST = '7446ce0713948258284eadcdc9ab2aafc0ba0c7752b45e9de51c57a8cf41b6f4';
+  const ERROR_HIDE_MS = 5000;
+
+  // Standard FIPS 180-4 SHA-256 (UTF-8) so verification works over https, http, and file://
+  function sha256Hex(str) {
+    const bytes = [];
+    const text = String(str || '');
+    for (let i = 0; i < text.length; i += 1) {
+      let code = text.charCodeAt(i);
+      if (code < 0x80) {
+        bytes.push(code);
+      } else if (code < 0x800) {
+        bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+      } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+        const next = text.charCodeAt(i + 1);
+        const cp = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+        i += 1;
+        bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+      } else {
+        bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      }
+    }
+
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+
+    const H = [
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    ];
+
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    const highBits = Math.floor(bitLen / 0x100000000);
+    const lowBits = bitLen >>> 0;
+    bytes.push((highBits >>> 24) & 0xff, (highBits >>> 16) & 0xff, (highBits >>> 8) & 0xff, highBits & 0xff);
+    bytes.push((lowBits >>> 24) & 0xff, (lowBits >>> 16) & 0xff, (lowBits >>> 8) & 0xff, lowBits & 0xff);
+
+    const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+    const W = new Array(64);
+
+    for (let offset = 0; offset < bytes.length; offset += 64) {
+      for (let i = 0; i < 16; i += 1) {
+        const j = offset + i * 4;
+        W[i] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i += 1) {
+        const s0 = rotr(7, W[i - 15]) ^ rotr(18, W[i - 15]) ^ (W[i - 15] >>> 3);
+        const s1 = rotr(17, W[i - 2]) ^ rotr(19, W[i - 2]) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i += 1) {
+        const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+        const ch = (e & f) ^ ((~e) & g);
+        const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+        const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + temp1) >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) >>> 0;
+      }
+
+      H[0] = (H[0] + a) >>> 0;
+      H[1] = (H[1] + b) >>> 0;
+      H[2] = (H[2] + c) >>> 0;
+      H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0;
+      H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0;
+      H[7] = (H[7] + h) >>> 0;
+    }
+
+    return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+  }
+
+  function verifyPassword(rawInput) {
+    if (typeof rawInput !== 'string' || !rawInput) return false;
+    return sha256Hex(`${AUTH_SALT}${rawInput}`) === EXPECTED_DIGEST;
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '--';
+    try {
+      return new Date(ts).toLocaleString();
+    } catch (_err) {
+      return '--';
+    }
+  }
+
+  function getInitials(name) {
+    const parts = String(name || 'P').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'P';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+
+  function buildPlayerCard(player) {
+    const card = document.createElement('article');
+    card.className = 'glass-card player-admin-card';
+
+    const head = document.createElement('div');
+    head.className = 'player-admin-card__head';
+
+    const identity = document.createElement('div');
+    identity.className = 'player-admin-card__identity';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'player-admin-card__avatar';
+    avatar.textContent = getInitials(player.name);
+
+    const meta = document.createElement('div');
+    const nameEl = document.createElement('h2');
+    nameEl.className = 'player-admin-card__name';
+    nameEl.textContent = player.name || 'Player';
+
+    const mobileEl = document.createElement('div');
+    mobileEl.className = 'player-admin-card__mobile';
+    mobileEl.textContent = `📱 ${player.mobile || '--'}`;
+
+    meta.appendChild(nameEl);
+    meta.appendChild(mobileEl);
+    identity.appendChild(avatar);
+    identity.appendChild(meta);
+    head.appendChild(identity);
+
+    const metrics = document.createElement('div');
+    metrics.className = 'player-admin-metrics';
+
+    const metricDefs = [
+      { label: 'Games', value: String(player.totalPlayed || 0) },
+      { label: 'Wins', value: String(player.totalWins || 0) },
+      { label: 'Total Score', value: String(player.totalScore || 0) }
+    ];
+    metricDefs.forEach((m) => {
+      const box = document.createElement('div');
+      box.className = 'player-admin-metric';
+      const lbl = document.createElement('span');
+      lbl.className = 'player-admin-metric__label';
+      lbl.textContent = m.label;
+      const val = document.createElement('span');
+      val.className = 'player-admin-metric__val';
+      val.textContent = m.value;
+      box.appendChild(lbl);
+      box.appendChild(val);
+      metrics.appendChild(box);
+    });
+
+    const scoresBox = document.createElement('div');
+    scoresBox.className = 'player-admin-scores';
+
+    const scoresTitle = document.createElement('div');
+    scoresTitle.className = 'player-admin-scores__title';
+    scoresTitle.textContent = 'Game Scores';
+    scoresBox.appendChild(scoresTitle);
+
+    const gameEntries = Object.entries(player.gameScores || {});
+    if (gameEntries.length === 0) {
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'player-admin-score-row';
+      const label = document.createElement('span');
+      label.className = 'player-admin-score-row__game';
+      label.textContent = 'No games played yet';
+      const val = document.createElement('span');
+      val.className = 'player-admin-score-row__val';
+      val.textContent = '--';
+      emptyRow.appendChild(label);
+      emptyRow.appendChild(val);
+      scoresBox.appendChild(emptyRow);
+    } else {
+      gameEntries
+        .sort((a, b) => (b[1].bestScore || 0) - (a[1].bestScore || 0))
+        .forEach(([gid, info]) => {
+          const row = document.createElement('div');
+          row.className = 'player-admin-score-row';
+
+          const gameSpan = document.createElement('span');
+          gameSpan.className = 'player-admin-score-row__game';
+          gameSpan.textContent = `${info.title || gid} (${info.played || 0}x)`;
+
+          const valSpan = document.createElement('span');
+          valSpan.className = 'player-admin-score-row__val';
+          valSpan.textContent = info.bestLabel || `${info.bestScore || 0} pts`;
+
+          row.appendChild(gameSpan);
+          row.appendChild(valSpan);
+          scoresBox.appendChild(row);
+        });
+    }
+
+    const foot = document.createElement('div');
+    foot.className = 'player-admin-card__foot';
+    const regSpan = document.createElement('span');
+    regSpan.textContent = `Joined: ${formatDate(player.registeredAt)}`;
+    const activeSpan = document.createElement('span');
+    activeSpan.textContent = `Last: ${formatDate(player.lastActiveAt)}`;
+    foot.appendChild(regSpan);
+    foot.appendChild(activeSpan);
+
+    card.appendChild(head);
+    card.appendChild(metrics);
+    card.appendChild(scoresBox);
+    card.appendChild(foot);
+    return card;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const pageRoot = document.getElementById('modelok-page');
+    if (!pageRoot || !global.GameZone || !global.GameZone.Storage) return;
+
+    const Storage = global.GameZone.Storage;
+    const lockScreen = document.getElementById('modelok-lock-screen');
+    const dashboard = document.getElementById('modelok-dashboard');
+    const authForm = document.getElementById('modelok-auth-form');
+    const passwordInput = document.getElementById('modelok-password-input');
+    const toggleVisBtn = document.getElementById('modelok-toggle-vis');
+    const authError = document.getElementById('modelok-auth-error');
+    const lockBtn = document.getElementById('modelok-lock-btn');
+
+    const grid = document.getElementById('admin-players-grid');
+    const searchInput = document.getElementById('admin-player-search');
+    const refreshBtn = document.getElementById('admin-refresh-btn');
+    const totalPlayersEl = document.getElementById('admin-total-players');
+    const totalSessionsEl = document.getElementById('admin-total-sessions');
+    const syncBadge = document.getElementById('admin-sync-badge');
+
+    let isUnlocked = false;
+    let allPlayers = [];
+    let errTimer = null;
+
+    function showAuthError(msg) {
+      if (!authError) return;
+      authError.textContent = msg;
+      authError.classList.add('is-visible');
+      if (errTimer) clearTimeout(errTimer);
+      errTimer = setTimeout(() => {
+        authError.classList.remove('is-visible');
+      }, ERROR_HIDE_MS);
+    }
+
+    function renderCards() {
+      if (!isUnlocked || !grid) return;
+      const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+      const filtered = allPlayers.filter((p) => {
+        if (!q) return true;
+        return String(p.name || '').toLowerCase().includes(q) || String(p.mobile || '').includes(q);
+      });
+
+      if (totalPlayersEl) totalPlayersEl.textContent = String(allPlayers.length);
+      if (totalSessionsEl) {
+        const sum = allPlayers.reduce((acc, p) => acc + (Number(p.totalPlayed) || 0), 0);
+        totalSessionsEl.textContent = String(sum);
+      }
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'glass-card empty-state';
+        empty.style.gridColumn = '1 / -1';
+        empty.textContent = allPlayers.length === 0
+          ? 'No registered players found yet on this storage.'
+          : 'No players match your search.';
+        grid.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((p) => {
+        grid.appendChild(buildPlayerCard(p));
+      });
+    }
+
+    async function loadAndRender() {
+      if (!isUnlocked) return;
+      allPlayers = Storage.getAllPlayers();
+      renderCards();
+      if (typeof Storage.fetchAllPlayersWithCloud === 'function') {
+        const res = await Storage.fetchAllPlayersWithCloud();
+        if (isUnlocked && res && Array.isArray(res.players)) {
+          allPlayers = res.players;
+          if (syncBadge) {
+            syncBadge.textContent = res.source === 'cloud' ? '☁️ Cloud + Local Sync' : '💾 Local Storage';
+          }
+          renderCards();
+        }
+      }
+    }
+
+    function lockDashboard() {
+      isUnlocked = false;
+      allPlayers = [];
+      if (grid) grid.innerHTML = '';
+      if (searchInput) searchInput.value = '';
+      if (passwordInput) passwordInput.value = '';
+      if (authError) authError.classList.remove('is-visible');
+      if (dashboard) dashboard.hidden = true;
+      if (lockScreen) lockScreen.hidden = false;
+    }
+
+    function unlockDashboard() {
+      isUnlocked = true;
+      if (authError) authError.classList.remove('is-visible');
+      if (passwordInput) passwordInput.value = '';
+      if (lockScreen) lockScreen.hidden = true;
+      if (dashboard) dashboard.hidden = false;
+      loadAndRender();
+    }
+
+    if (toggleVisBtn && passwordInput) {
+      toggleVisBtn.addEventListener('click', () => {
+        const isMasked = passwordInput.type === 'password';
+        passwordInput.type = isMasked ? 'text' : 'password';
+        toggleVisBtn.textContent = isMasked ? '🙈' : '👁️';
+      });
+    }
+
+    if (passwordInput && authError) {
+      passwordInput.addEventListener('input', () => {
+        authError.classList.remove('is-visible');
+      });
+    }
+
+    if (authForm) {
+      authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = passwordInput ? passwordInput.value : '';
+        if (!entered) {
+          if (global.GameZone.Audio) global.GameZone.Audio.lose();
+          showAuthError('Please enter your access password.');
+          return;
+        }
+        if (!verifyPassword(entered)) {
+          if (global.GameZone.Audio) global.GameZone.Audio.lose();
+          showAuthError('Incorrect password. Access denied.');
+          if (passwordInput) passwordInput.value = '';
+          return;
+        }
+        if (global.GameZone.Audio) global.GameZone.Audio.win();
+        unlockDashboard();
+      });
+    }
+
+    if (lockBtn) {
+      lockBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        lockDashboard();
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', renderCards);
+    }
+
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        loadAndRender();
+      });
+    }
+  });
+})(window);
