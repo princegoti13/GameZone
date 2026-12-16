@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Report bugs, game issues, update requests, or send feedback directly to GameZone developer Prince Goti." />
+  <meta name="gz-base" content="" />
+  <title>Support &amp; Feedback — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Support Center...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="games.html" class="nav-link">Games</a></li>
+          <li><a href="scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="settings.html" class="nav-link">Settings</a></li>
+          <li><a href="contact.html" class="nav-link is-active">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contact-page" class="container page-enter">
+    <div class="section__header">
+      <div>
+        <h1 class="section__title"><span class="gradient-text">Bug Report, Updates &amp; Feedback</span></h1>
+        <p class="section__subtitle">Found a bug, a game issue, or want a new feature? Send a real-time email directly to the developer.</p>
+      </div>
+      <a href="games.html" class="btn btn--secondary btn--sm">🎮 Back to Games</a>
+    </div>
+
+    <div class="support-layout">
+      <section class="glass-card support-form-card" aria-labelledby="form-heading">
+        <h2 id="form-heading" style="font-size: 1.25rem; margin-bottom: 14px;">Send Direct Message</h2>
+
+        <div id="support-alert" class="form-alert" role="status" aria-live="polite"></div>
+
+        <form id="support-form" novalidate>
+          <div class="support-form-grid">
+            <div class="form-field">
+              <label for="fb-type">Issue / Request Type</label>
+              <select id="fb-type" class="form-control">
+                <option value="Bug Report">🐞 Bug Report</option>
+                <option value="Game Not Working">🎮 Game Not Working</option>
+                <option value="Update / Feature Request">✨ Update / Feature Request</option>
+                <option value="General Feedback">💬 General Feedback</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="fb-game">Related Game / Area</label>
+              <select id="fb-game" class="form-control">
+                <option value="Website / General UI">🌐 Website / General UI</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="fb-priority">Priority</label>
+              <select id="fb-priority" class="form-control">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical (Game Unplayable)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="fb-name">Your Name</label>
+              <input id="fb-name" type="text" maxlength="40" class="form-control" placeholder="Enter your name" required />
+            </div>
+
+            <div class="form-field">
+              <label for="fb-email">Your Email (for reply)</label>
+              <input id="fb-email" type="email" maxlength="80" class="form-control" placeholder="you@example.com" required />
+            </div>
+
+            <div class="form-field">
+              <label for="fb-subject">Subject</label>
+              <input id="fb-subject" type="text" maxlength="100" class="form-control" placeholder="Short summary of the issue or idea" required />
+            </div>
+
+            <div class="form-field form-field--full">
+              <label for="fb-message">Detailed Description</label>
+              <textarea
+                id="fb-message"
+                maxlength="1500"
+                class="form-control form-textarea"
+                placeholder="Describe what happened, steps to reproduce, or what update you'd like to see..."
+                required
+              ></textarea>
+              <div class="form-helper">
+                <span>Includes optional browser &amp; viewport diagnostics if checked below.</span>
+                <span id="fb-char-count">0 / 1500</span>
+              </div>
+            </div>
+
+            <div class="form-field form-field--full" style="flex-direction: row; align-items: center; gap: 10px;">
+              <input id="fb-include-diag" type="checkbox" checked style="width: 18px; height: 18px; accent-color: var(--neon-blue);" />
+              <label for="fb-include-diag" style="cursor: pointer; margin: 0;">
+                Attach device &amp; browser info (screen size, theme, platform) to help fix bugs faster
+              </label>
+            </div>
+          </div>
+
+          <div class="support-actions">
+            <button id="fb-submit-btn" type="submit" class="btn btn--primary">🚀 Send Real-Time Mail</button>
+            <button id="fb-mailto-btn" type="button" class="btn btn--secondary">✉️ Open Email App</button>
+            <button id="fb-copy-btn" type="button" class="btn btn--secondary">📋 Copy Report</button>
+          </div>
+        </form>
+      </section>
+
+      <aside style="display: flex; flex-direction: column; gap: 18px;">
+        <div class="glass-card" style="padding: 22px;">
+          <h2 style="font-size: 1.18rem; margin-bottom: 12px;">Developer Contact</h2>
+          <div class="contact-modal-list" style="margin: 0;">
+            <div class="contact-modal-row">
+              <div>
+                <div class="contact-card__label">Developer</div>
+                <div><strong>Prince Goti</strong></div>
+              </div>
+            </div>
+            <div class="contact-modal-row">
+              <div>
+                <div class="contact-card__label">Mobile Number</div>
+                <div><a href="tel:+919023232766">+91 90232 32766</a></div>
+              </div>
+            </div>
+            <div class="contact-modal-row">
+              <div>
+                <div class="contact-card__label">Email</div>
+                <div><a href="mailto:princegoti13@gmail.com">princegoti13@gmail.com</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding: 22px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h2 style="font-size: 1.15rem;">Your Sent Reports</h2>
+            <button id="fb-clear-tickets" type="button" class="btn btn--secondary btn--sm">Clear</button>
+          </div>
+          <div id="fb-ticket-list" class="ticket-list"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <p><strong>GameZone</strong> — Play, Enjoy &amp; Repeat.</p>
+        <p class="footer__dev">Developed by <strong>Prince Goti</strong> &bull; <a href="mailto:princegoti13@gmail.com">princegoti13@gmail.com</a></p>
+      </div>
+      <div class="footer__links">
+        <a href="index.html">Home</a>
+        <a href="games.html">Games</a>
+        <a href="scoreboard.html">Scoreboard</a>
+        <a href="settings.html">Settings</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/contact.js"></script>
+</body>
+</html>

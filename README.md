@@ -167,6 +167,7 @@ GameZone/
 ├── games.html
 ├── scoreboard.html
 ├── settings.html
+├── contact.html                # Real-time bug report, update request & feedback page
 ├── sync.bat                    # One-click GitHub add + commit + pull --rebase + push
 ├── LICENSE                     # MIT License
 ├── README.md

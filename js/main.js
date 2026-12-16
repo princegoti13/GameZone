@@ -1077,6 +1077,12 @@
       closeBtn.className = 'btn btn--secondary';
       closeBtn.textContent = 'Close';
 
+      const reportPageBtn = document.createElement('a');
+      reportPageBtn.className = 'btn btn--primary';
+      reportPageBtn.href = resolveUrl('contact.html');
+      reportPageBtn.textContent = '🐞 Report Bug / Feedback';
+
+      actions.appendChild(reportPageBtn);
       actions.appendChild(emailBtn);
       actions.appendChild(callBtn);
       actions.appendChild(closeBtn);
