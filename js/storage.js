@@ -1530,32 +1530,35 @@
       }
 
       let restored = false;
+      let canonicalName = cleanName;
       if (!record) {
         resetWorkspaceToFresh(data, cleanName);
         record = createPlayerRecord(cleanName, cleanMobile, now);
         record.profileData = extractWorkspaceSnapshot(data);
       } else if (isRecordExpired(record, now)) {
+        canonicalName = sanitizeName(record.name || cleanName);
         resetPlayerCycleRecord(record, now);
-        resetWorkspaceToFresh(data, cleanName);
-        record.name = cleanName;
+        resetWorkspaceToFresh(data, canonicalName);
+        record.name = canonicalName;
         record.lastActiveAt = now;
-        data.settings.playerName = cleanName;
+        data.settings.playerName = canonicalName;
         record.profileData = extractWorkspaceSnapshot(data);
       } else {
         restored = true;
+        canonicalName = sanitizeName(record.name || cleanName);
         if (record.profileData) {
           applyWorkspaceSnapshot(data, record.profileData, true);
         }
-        record.name = cleanName;
+        record.name = canonicalName;
         record.lastActiveAt = now;
-        data.settings.playerName = cleanName;
+        data.settings.playerName = canonicalName;
         record.profileData = extractWorkspaceSnapshot(data);
       }
 
       data.playersRegistry[cleanMobile] = record;
       data.activePlayer = {
         id: cleanMobile,
-        name: cleanName,
+        name: canonicalName,
         mobile: cleanMobile,
         avatarId: sanitizeAvatarId(record.avatarId),
         cycleStartedAt: record.cycleStartedAt,
@@ -1671,6 +1674,15 @@
           resetWorkspaceToFresh(data, 'Player 1');
           saveData(data);
           return { ok: false, blocked: true };
+        }
+        if ((remote.lastActiveAt || 0) > (ap.lastActiveAt || 0) || remote.name !== ap.name || remote.avatarId !== ap.avatarId) {
+          ap.name = sanitizeName(remote.name || ap.name);
+          ap.avatarId = sanitizeAvatarId(remote.avatarId || ap.avatarId);
+          ap.lastActiveAt = Math.max(ap.lastActiveAt || 0, remote.lastActiveAt || 0);
+          data.settings.playerName = ap.name;
+          if (!data.playersRegistry) data.playersRegistry = {};
+          data.playersRegistry[ap.id] = remote;
+          saveData(data);
         }
       }
       return { ok: true, active: loadData().activePlayer };

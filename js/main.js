@@ -1121,6 +1121,8 @@
         Storage.checkActivePlayerStatus().then((statusRes) => {
           if (statusRes && statusRes.blocked) {
             initPlayerGate(true, 'Your mobile number was blocked by Admin. Please enter another mobile number.');
+          } else if (statusRes && statusRes.active) {
+            initCornerProfileButton();
           }
         }).catch(() => {});
       }
