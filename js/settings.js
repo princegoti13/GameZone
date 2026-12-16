@@ -80,9 +80,19 @@
     });
 
     if (switchPlayerBtn) {
-      switchPlayerBtn.addEventListener('click', () => {
+      switchPlayerBtn.addEventListener('click', async () => {
         Audio.click();
-        Storage.switchPlayer();
+        switchPlayerBtn.disabled = true;
+        if (
+          typeof Storage.switchPlayerAsync === 'function' &&
+          typeof Storage.isCloudConfigured === 'function' &&
+          Storage.isCloudConfigured() &&
+          typeof global.fetch === 'function'
+        ) {
+          await Storage.switchPlayerAsync();
+        } else {
+          Storage.switchPlayer();
+        }
         global.location.href = 'index.html';
       });
     }

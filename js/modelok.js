@@ -381,6 +381,7 @@
     const feedbackSearchInput = document.getElementById('admin-feedback-search');
     const refreshBtn = document.getElementById('admin-refresh-btn');
     const totalPlayersEl = document.getElementById('admin-total-players');
+    const totalOnlineEl = document.getElementById('admin-total-online');
     const totalSessionsEl = document.getElementById('admin-total-sessions');
     const totalFeedbackEl = document.getElementById('admin-total-feedback');
     const tabFeedbackCountEl = document.getElementById('admin-tab-feedback-count');
@@ -469,11 +470,11 @@
         }
       });
 
-      // Check if order changed (e.g., user went online/offline or new user added)
+      // Check if order or card count changed (e.g., user went online/offline or new user added)
       const currentOrder = Array.from(container.children).map((el) => el._gzKey);
       const nextOrder = items.map((item) => getKey(item));
       const orderChanged =
-        currentOrder.length === nextOrder.length &&
+        currentOrder.length !== nextOrder.length ||
         nextOrder.some((k, idx) => currentOrder[idx] !== k);
 
       if (orderChanged) {
@@ -538,16 +539,15 @@
       const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
       const now = Date.now();
       const sorted = allPlayers.slice().sort((a, b) => {
-        const aNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(a, now) : false;
-        const bNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(b, now) : false;
+        if (typeof Storage.compareAdminPlayers === 'function') {
+          return Storage.compareAdminPlayers(a, b, now);
+        }
         const aOn = typeof Storage.isPlayerOnline === 'function' ? Storage.isPlayerOnline(a, now) : false;
         const bOn = typeof Storage.isPlayerOnline === 'function' ? Storage.isPlayerOnline(b, now) : false;
-        const aTier = aNew ? 0 : (aOn ? 1 : 2);
-        const bTier = bNew ? 0 : (bOn ? 1 : 2);
-        if (aTier !== bTier) return aTier - bTier;
-        if (aTier === 0 && aOn !== bOn) return (bOn ? 1 : 0) - (aOn ? 1 : 0);
-        if (aTier === 0) return (Number(b.registeredAt) || 0) - (Number(a.registeredAt) || 0);
-        if (aTier === 1) return (Number(b.lastHeartbeatAt) || 0) - (Number(a.lastHeartbeatAt) || 0);
+        if (aOn !== bOn) return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+        const aNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(a, now) : false;
+        const bNew = typeof Storage.isNewUser === 'function' ? Storage.isNewUser(b, now) : false;
+        if (aNew !== bNew) return (bNew ? 1 : 0) - (aNew ? 1 : 0);
         return (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0);
       });
       const filtered = sorted.filter((p) => {
@@ -556,6 +556,12 @@
       });
 
       if (totalPlayersEl) totalPlayersEl.textContent = String(allPlayers.length);
+      if (totalOnlineEl) {
+        const onlineCount = allPlayers.filter(
+          (p) => typeof Storage.isPlayerOnline === 'function' && Storage.isPlayerOnline(p, now)
+        ).length;
+        totalOnlineEl.textContent = String(onlineCount);
+      }
       if (totalSessionsEl) {
         const sum = allPlayers.reduce((acc, p) => acc + (Number(p.totalPlayed) || 0), 0);
         totalSessionsEl.textContent = String(sum);

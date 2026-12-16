@@ -1308,18 +1308,35 @@
     }, 3000);
   }
 
-  function performPlayerLogout() {
+  async function performPlayerLogout() {
     if (!global.GameZone || !global.GameZone.Storage) return;
     const Storage = global.GameZone.Storage;
     if (presenceTimer) {
       clearInterval(presenceTimer);
       presenceTimer = null;
     }
-    Storage.switchPlayer();
     const pBtn = document.getElementById('nav-profile-btn');
     const lBtn = document.getElementById('nav-logout-btn');
+    if (lBtn) {
+      lBtn.disabled = true;
+      lBtn.textContent = '⏳ Logging out...';
+    }
+    if (
+      typeof Storage.switchPlayerAsync === 'function' &&
+      typeof Storage.isCloudConfigured === 'function' &&
+      Storage.isCloudConfigured() &&
+      typeof global.fetch === 'function'
+    ) {
+      await Storage.switchPlayerAsync();
+    } else {
+      Storage.switchPlayer();
+    }
     if (pBtn) pBtn.hidden = true;
-    if (lBtn) lBtn.hidden = true;
+    if (lBtn) {
+      lBtn.disabled = false;
+      lBtn.textContent = '🚪 Logout';
+      lBtn.hidden = true;
+    }
 
     const pathname = (global.location && global.location.pathname) ? global.location.pathname : '';
     const isSubpage = getBasePath() !== '' || /\/(games|scoreboard|settings|contact|leaderboard)\.html$/i.test(pathname);

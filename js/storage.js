@@ -7,7 +7,7 @@
 
   const STORAGE_KEY = 'gamezone_platform_data_v1';
   const DATA_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-  const NEW_USER_MS = 24 * 60 * 60 * 1000;
+  const NEW_USER_MS = 6 * 60 * 60 * 1000;
   const ONLINE_STALE_MS = 90 * 1000;
   // Firebase Realtime Database URL for live cross-device player & score sync
   const CLOUD_DB_URL = 'https://gamezone-4333f-default-rtdb.firebaseio.com';
@@ -649,13 +649,14 @@
     const aOn = isOnlinePlayerRecord(a, ts);
     const bOn = isOnlinePlayerRecord(b, ts);
 
-    const aTier = aNew ? 0 : (aOn ? 1 : 2);
-    const bTier = bNew ? 0 : (bOn ? 1 : 2);
-    if (aTier !== bTier) return aTier - bTier;
-
-    if (aTier === 0 && aOn !== bOn) return (bOn ? 1 : 0) - (aOn ? 1 : 0);
-    if (aTier === 0) return (Number(b.registeredAt) || 0) - (Number(a.registeredAt) || 0);
-    if (aTier === 1) return (Number(b.lastHeartbeatAt) || 0) - (Number(a.lastHeartbeatAt) || 0);
+    // Online users ALWAYS stay at the top; within offline, New Users (<6h) come before Regular
+    if (aOn !== bOn) return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+    if (aOn && bOn) {
+      if (aNew !== bNew) return (bNew ? 1 : 0) - (aNew ? 1 : 0);
+      return (Number(b.lastHeartbeatAt) || 0) - (Number(a.lastHeartbeatAt) || 0);
+    }
+    if (aNew !== bNew) return (bNew ? 1 : 0) - (aNew ? 1 : 0);
+    if (aNew && bNew) return (Number(b.registeredAt) || 0) - (Number(a.registeredAt) || 0);
     return (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0);
   }
 
@@ -1129,6 +1130,7 @@
     getAvatarMeta,
     isNewUser: isNewUserRecord,
     isPlayerOnline: isOnlinePlayerRecord,
+    compareAdminPlayers,
     DATA_RETENTION_MS,
     NEW_USER_MS,
     getAll() {
@@ -1577,9 +1579,9 @@
       }
 
       if (record && record.blocked) {
-        record.isOnline = true;
-      record.lastHeartbeatAt = now;
-      data.playersRegistry[cleanMobile] = record;
+        record.isOnline = false;
+        record.lastHeartbeatAt = now;
+        data.playersRegistry[cleanMobile] = record;
         if (data.activePlayer && data.activePlayer.id === cleanMobile) {
           data.activePlayer = null;
           resetWorkspaceToFresh(data, 'Player 1');
@@ -1816,6 +1818,33 @@
       data.activePlayer = null;
       resetWorkspaceToFresh(data, 'Player 1');
       saveData(data);
+      return true;
+    },
+    async switchPlayerAsync() {
+      const data = loadData();
+      const prevAp = data.activePlayer;
+      const now = Date.now();
+      let syncPromise = Promise.resolve(false);
+      if (prevAp && prevAp.id && data.playersRegistry[prevAp.id]) {
+        data.playersRegistry[prevAp.id].profileData = extractWorkspaceSnapshot(data);
+        data.playersRegistry[prevAp.id].lastActiveAt = now;
+        data.playersRegistry[prevAp.id].isOnline = false;
+        data.playersRegistry[prevAp.id].lastHeartbeatAt = now;
+        syncPromise = syncPresenceToCloud({
+          id: prevAp.id,
+          name: data.playersRegistry[prevAp.id].name,
+          mobile: prevAp.mobile,
+          isOnline: false,
+          lastHeartbeatAt: now
+        });
+      }
+      data.activePlayer = null;
+      resetWorkspaceToFresh(data, 'Player 1');
+      saveData(data);
+      await Promise.race([
+        syncPromise,
+        new Promise((resolve) => setTimeout(() => resolve(false), 1500))
+      ]);
       return true;
     },
     getAllPlayers() {
