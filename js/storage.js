@@ -684,11 +684,20 @@
       Object.keys(src.gameScores).forEach((gid) => {
         const gs = src.gameScores[gid];
         if (gs && typeof gs === 'object') {
+          const playedVal = Math.max(0, Number(gs.played) || 0);
+          const bestVal = Math.max(0, Number(gs.bestScore) || 0);
+          let winsVal = gs.wins !== undefined ? Math.max(0, Number(gs.wins) || 0) : 0;
+          if (gs.wins === undefined && src.profileData && src.profileData.highScores && src.profileData.highScores[gid]) {
+            winsVal = Math.max(0, Number(src.profileData.highScores[gid].wins) || 0);
+          }
+          const totalPtsVal = gs.totalPoints !== undefined ? Math.max(0, Number(gs.totalPoints) || 0) : bestVal;
           rec.gameScores[gid] = {
             title: typeof gs.title === 'string' ? gs.title.slice(0, 40) : gid,
-            played: Math.max(0, Number(gs.played) || 0),
-            bestScore: Math.max(0, Number(gs.bestScore) || 0),
-            bestLabel: typeof gs.bestLabel === 'string' ? gs.bestLabel.slice(0, 40) : `${Math.max(0, Number(gs.bestScore) || 0)} pts`
+            played: playedVal,
+            wins: winsVal,
+            totalPoints: totalPtsVal,
+            bestScore: bestVal,
+            bestLabel: typeof gs.bestLabel === 'string' ? gs.bestLabel.slice(0, 40) : `${bestVal} pts`
           };
         }
       });
@@ -1324,14 +1333,18 @@
         const existingGs = rec.gameScores[entry.gameId] || {
           title: gameTitle,
           played: 0,
+          wins: 0,
+          totalPoints: 0,
           bestScore: 0,
           bestLabel: '--'
         };
         existingGs.title = gameTitle;
         existingGs.played = (existingGs.played || 0) + 1;
+        existingGs.wins = (existingGs.wins || 0) + (entry.outcome === 'win' ? 1 : 0);
+        existingGs.totalPoints = (existingGs.totalPoints || 0) + numericScore;
         if (numericScore >= (existingGs.bestScore || 0)) {
           existingGs.bestScore = Math.max(existingGs.bestScore || 0, numericScore);
-          existingGs.bestLabel = entry.scoreLabel || (numericScore > 0 ? `${numericScore} pts` : (entry.outcome === 'win' ? 'Won' : existingGs.bestLabel));
+          existingGs.bestLabel = entry.scoreLabel || (numericScore > 0 ? `${numericScore} pts` : (entry.outcome === 'win' ? `${existingGs.wins} Wins` : existingGs.bestLabel));
         } else if (existingGs.bestLabel === '--' && entry.scoreLabel) {
           existingGs.bestLabel = entry.scoreLabel;
         }
@@ -1465,8 +1478,18 @@
           Object.keys(remote.gameScores || {}).forEach((gid) => {
             const rGs = remote.gameScores[gid];
             const lGs = mergedGameScores[gid];
-            if (!lGs || (rGs.bestScore || 0) >= (lGs.bestScore || 0)) {
+            if (!lGs) {
               mergedGameScores[gid] = rGs;
+            } else {
+              const useRemoteLabel = (rGs.bestScore || 0) >= (lGs.bestScore || 0);
+              mergedGameScores[gid] = {
+                title: rGs.title || lGs.title || gid,
+                played: Math.max(lGs.played || 0, rGs.played || 0),
+                wins: Math.max(lGs.wins || 0, rGs.wins || 0),
+                totalPoints: Math.max(lGs.totalPoints || 0, rGs.totalPoints || 0),
+                bestScore: Math.max(lGs.bestScore || 0, rGs.bestScore || 0),
+                bestLabel: useRemoteLabel ? (rGs.bestLabel || lGs.bestLabel) : (lGs.bestLabel || rGs.bestLabel)
+              };
             }
           });
           merged[remote.id] = {
@@ -1491,6 +1514,47 @@
         players: Object.values(merged).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0)),
         source: 'cloud'
       };
+    },
+    getGameLeaderboard(gameId, playersInput) {
+      const players = Array.isArray(playersInput) ? playersInput : this.getAllPlayers();
+      const WIN_GAMES = ['tic-tac-toe', 'rock-paper-scissors', 'memory'];
+      const isWinMode = WIN_GAMES.includes(gameId);
+      const rows = [];
+
+      players.forEach((p) => {
+        if (!p || !p.gameScores || !p.gameScores[gameId]) return;
+        const gs = p.gameScores[gameId];
+        const played = Math.max(0, Number(gs.played) || 0);
+        const wins = Math.max(0, Number(gs.wins) || 0);
+        const totalPoints = Math.max(0, Number(gs.totalPoints) || 0);
+        const bestScore = Math.max(0, Number(gs.bestScore) || 0);
+        if (played === 0 && wins === 0 && totalPoints === 0 && bestScore === 0) return;
+
+        const primaryScore = isWinMode ? wins : (totalPoints > 0 ? totalPoints : wins * 10);
+        rows.push({
+          id: p.id,
+          name: p.name || 'Player',
+          gameId,
+          isWinMode,
+          played,
+          wins,
+          totalPoints,
+          bestScore,
+          primaryScore,
+          scoreDisplay: isWinMode ? `${wins} Win${wins === 1 ? '' : 's'}` : `${primaryScore} pts`,
+          lastActiveAt: Number(p.lastActiveAt) || 0
+        });
+      });
+
+      rows.sort((a, b) => {
+        if (b.primaryScore !== a.primaryScore) return b.primaryScore - a.primaryScore;
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        if (b.bestScore !== a.bestScore) return b.bestScore - a.bestScore;
+        if (b.played !== a.played) return b.played - a.played;
+        return (a.lastActiveAt || 0) - (b.lastActiveAt || 0);
+      });
+
+      return rows.slice(0, 10);
     },
     syncFeedbackNow(entry) {
       return syncFeedbackToCloud(entry);
