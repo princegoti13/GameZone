@@ -120,9 +120,9 @@
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
 
-  function buildPlayerCard(player) {
+  function buildPlayerCard(player, onToggleBlock) {
     const card = document.createElement('article');
-    card.className = 'glass-card player-admin-card';
+    card.className = `glass-card player-admin-card ${player.blocked ? 'player-admin-card--blocked' : ''}`;
 
     const head = document.createElement('div');
     head.className = 'player-admin-card__head';
@@ -148,6 +148,13 @@
     identity.appendChild(avatar);
     identity.appendChild(meta);
     head.appendChild(identity);
+
+    if (player.blocked) {
+      const blockedBadge = document.createElement('span');
+      blockedBadge.className = 'badge badge--hard';
+      blockedBadge.textContent = '🚫 Blocked';
+      head.appendChild(blockedBadge);
+    }
 
     const metrics = document.createElement('div');
     metrics.className = 'player-admin-metrics';
@@ -243,10 +250,22 @@
     foot.appendChild(regSpan);
     foot.appendChild(activeSpan);
 
+    const actionBar = document.createElement('div');
+    actionBar.className = 'player-admin-card__actions';
+    const blockBtn = document.createElement('button');
+    blockBtn.type = 'button';
+    blockBtn.className = `btn btn--sm ${player.blocked ? 'btn--secondary' : 'btn--danger'} player-admin-block-btn`;
+    blockBtn.textContent = player.blocked ? '✅ Unblock User' : '🚫 Block User';
+    if (typeof onToggleBlock === 'function') {
+      blockBtn.addEventListener('click', () => onToggleBlock(player, blockBtn));
+    }
+    actionBar.appendChild(blockBtn);
+
     card.appendChild(head);
     card.appendChild(metrics);
     card.appendChild(scoresBox);
     card.appendChild(foot);
+    card.appendChild(actionBar);
     return card;
   }
 
@@ -353,6 +372,8 @@
       return JSON.stringify([
         player.name || '',
         player.mobile || '',
+        Boolean(player.blocked),
+        player.blockUpdatedAt || 0,
         player.totalPlayed || 0,
         player.totalWins || 0,
         player.totalScore || 0,
@@ -465,12 +486,39 @@
         ? 'No registered players found yet on this storage.'
         : 'No players match your search.';
 
+      async function handleToggleBlock(player, btn) {
+        if (!player || typeof Storage.setPlayerBlocked !== 'function') return;
+        const nextBlocked = !Boolean(player.blocked);
+        if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.click();
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = nextBlocked ? '⏳ Blocking...' : '⏳ Unblocking...';
+        }
+        const res = await Storage.setPlayerBlocked(player.mobile, nextBlocked, player);
+        if (res && res.ok) {
+          allPlayers = allPlayers.map((p) => {
+            if (p.id === player.mobile || p.mobile === player.mobile) {
+              return Object.assign({}, p, {
+                blocked: res.blocked,
+                blockedAt: res.record.blockedAt,
+                blockUpdatedAt: res.record.blockUpdatedAt
+              });
+            }
+            return p;
+          });
+          renderCards();
+        } else if (btn) {
+          btn.disabled = false;
+          btn.textContent = player.blocked ? '✅ Unblock User' : '🚫 Block User';
+        }
+      }
+
       reconcileCards(
         grid,
         filtered,
         (p) => String(p.id || p.mobile),
         getPlayerSignature,
-        buildPlayerCard,
+        (p) => buildPlayerCard(p, handleToggleBlock),
         emptyMsg
       );
     }

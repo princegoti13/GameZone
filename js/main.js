@@ -1110,12 +1110,22 @@
     });
   }
 
-  function initPlayerGate() {
+  function initPlayerGate(forceShow = false, initialNotice = '') {
     if (document.getElementById('modelok-page')) return;
     if (!global.GameZone || !global.GameZone.Storage) return;
 
     const Storage = global.GameZone.Storage;
-    if (Storage.getActivePlayer()) return;
+    const currentPlayer = Storage.getActivePlayer();
+    if (currentPlayer && !forceShow) {
+      if (typeof Storage.checkActivePlayerStatus === 'function' && typeof global.fetch === 'function') {
+        Storage.checkActivePlayerStatus().then((statusRes) => {
+          if (statusRes && statusRes.blocked) {
+            initPlayerGate(true, 'Your mobile number was blocked by Admin. Please enter another mobile number.');
+          }
+        }).catch(() => {});
+      }
+      return;
+    }
 
     const existing = document.getElementById('gz-player-gate');
     if (existing) existing.remove();
@@ -1222,6 +1232,10 @@
       }, 5000);
     }
 
+    if (initialNotice) {
+      showGateError(initialNotice);
+    }
+
     nameInput.addEventListener('input', () => errBox.classList.remove('is-visible'));
     mobileInput.addEventListener('input', () => {
       const digitsOnly = mobileInput.value.replace(/\D/g, '').slice(0, 10);
@@ -1231,9 +1245,27 @@
       errBox.classList.remove('is-visible');
     });
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const result = Storage.registerPlayer(nameInput.value, mobileInput.value);
+      const useAsync = typeof Storage.registerPlayerAsync === 'function' &&
+        typeof Storage.isCloudConfigured === 'function' &&
+        Storage.isCloudConfigured() &&
+        typeof global.fetch === 'function';
+
+      let result;
+      if (useAsync) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Checking...';
+        try {
+          result = await Storage.registerPlayerAsync(nameInput.value, mobileInput.value);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Enter GameZone 🚀';
+        }
+      } else {
+        result = Storage.registerPlayer(nameInput.value, mobileInput.value);
+      }
+
       if (!result.ok) {
         if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.lose();
         showGateError(result.error);
@@ -1244,7 +1276,7 @@
       gate.remove();
 
       const pathname = (global.location && global.location.pathname) ? global.location.pathname : '';
-      const isSubpage = getBasePath() !== '' || /\/(games|scoreboard|settings|contact)\.html$/i.test(pathname);
+      const isSubpage = getBasePath() !== '' || /\/(games|scoreboard|settings|contact|leaderboard)\.html$/i.test(pathname);
       if (isSubpage) {
         if (global.location) global.location.href = resolveUrl('index.html');
         return;
@@ -1252,7 +1284,10 @@
 
       initHomePage();
       initGamesPage();
-      showToast('Welcome to GameZone!', `Playing as ${result.player.name} (${result.player.mobile})`, '🎮');
+      const welcomeText = result.restored
+        ? `Welcome back, ${result.player.name}! Previous scores restored.`
+        : `Playing as ${result.player.name} (${result.player.mobile})`;
+      showToast('Welcome to GameZone!', welcomeText, '🎮');
     });
   }
 

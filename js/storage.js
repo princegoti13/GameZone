@@ -594,6 +594,9 @@
       gameBestScores: {},
       gameScores: {},
       recentGames: [],
+      blocked: false,
+      blockedAt: null,
+      blockUpdatedAt: 0,
       cycleStartedAt: ts,
       registeredAt: ts,
       lastActiveAt: ts,
@@ -703,6 +706,9 @@
       });
     }
     rec.recentGames = normalizeRecentGamesList(src.recentGames);
+    rec.blocked = Boolean(src.blocked);
+    rec.blockedAt = src.blockedAt ? Number(src.blockedAt) : null;
+    rec.blockUpdatedAt = Math.max(0, Number(src.blockUpdatedAt) || (rec.blockedAt || 0));
     if (src.profileData && typeof src.profileData === 'object') {
       const normalizedWorkspace = createDefaultData();
       mergeWorkspaceFields(normalizedWorkspace, src.profileData);
@@ -733,29 +739,59 @@
     return !startTs || (now - startTs) >= DATA_RETENTION_MS;
   }
 
+  function resetPlayerCycleRecord(rec, now) {
+    const ts = now || Date.now();
+    rec.totalPlayed = 0;
+    rec.totalWins = 0;
+    rec.totalLosses = 0;
+    rec.totalDraws = 0;
+    rec.totalScore = 0;
+    rec.gameBestScores = {};
+    rec.gameScores = {};
+    rec.recentGames = [];
+    rec.cycleStartedAt = ts;
+    const fresh = createDefaultData();
+    fresh.settings.playerName = rec.name || 'Player 1';
+    if (rec.profileData && rec.profileData.settings) {
+      fresh.settings.theme = rec.profileData.settings.theme === 'light' ? 'light' : 'dark';
+      fresh.settings.soundEnabled = typeof rec.profileData.settings.soundEnabled === 'boolean' ? rec.profileData.settings.soundEnabled : true;
+      const vol = Number(rec.profileData.settings.volume);
+      fresh.settings.volume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : 0.7;
+      fresh.settings.reducedMotion = Boolean(rec.profileData.settings.reducedMotion);
+    }
+    rec.profileData = extractWorkspaceSnapshot(fresh);
+    return rec;
+  }
+
   function pruneExpiredPlayers(data, now) {
     const ts = now || Date.now();
     let changed = false;
-    let activeExpired = false;
     if (data.playersRegistry && typeof data.playersRegistry === 'object') {
       Object.keys(data.playersRegistry).forEach((pid) => {
         const rec = data.playersRegistry[pid];
         if (isRecordExpired(rec, ts)) {
-          delete data.playersRegistry[pid];
-          deleteCloudPlayer(pid);
+          resetPlayerCycleRecord(rec, ts);
+          syncPlayerToCloud(rec);
           changed = true;
           if (data.activePlayer && data.activePlayer.id === pid) {
-            activeExpired = true;
+            data.activePlayer.cycleStartedAt = ts;
+            resetWorkspaceToFresh(data, data.activePlayer.name);
           }
         }
       });
     }
     if (data.activePlayer) {
       const ap = data.activePlayer;
+      const regRec = data.playersRegistry && data.playersRegistry[ap.id];
       const apStart = Number(ap.cycleStartedAt) || Number(ap.registeredAt) || 0;
-      if (activeExpired || !apStart || (ts - apStart) >= DATA_RETENTION_MS || (data.playersRegistry && !data.playersRegistry[ap.id])) {
-        data.activePlayer = null;
-        resetWorkspaceToFresh(data, 'Player 1');
+      if ((regRec && regRec.blocked) || !apStart || (ts - apStart) >= DATA_RETENTION_MS) {
+        if (regRec && regRec.blocked) {
+          data.activePlayer = null;
+          resetWorkspaceToFresh(data, 'Player 1');
+        } else {
+          ap.cycleStartedAt = ts;
+          resetWorkspaceToFresh(data, ap.name);
+        }
         changed = true;
       }
     }
@@ -853,6 +889,37 @@
         .catch(() => false);
     } catch (_err) {
       return Promise.resolve(false);
+    }
+  }
+
+  function fetchCloudPlayer(mobile) {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !mobile || typeof global.fetch !== 'function') {
+      return Promise.resolve(null);
+    }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let tid = null;
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      const fetchP = global.fetch(`${base}/players/${encodeURIComponent(mobile)}.json`, {
+        signal: controller ? controller.signal : undefined
+      })
+        .then((res) => (res && res.ok ? res.json() : null))
+        .then((json) => (json && typeof json === 'object' ? normalizePlayerRecord(mobile, json) : null))
+        .catch(() => null);
+      const timeoutP = typeof global.setTimeout === 'function'
+        ? new Promise((resolve) => {
+          tid = global.setTimeout(() => {
+            if (controller) controller.abort();
+            resolve(null);
+          }, 2500);
+        })
+        : fetchP;
+      return Promise.race([fetchP, timeoutP]).finally(() => {
+        if (tid !== null && typeof global.clearTimeout === 'function') global.clearTimeout(tid);
+      });
+    } catch (_err) {
+      if (tid !== null) clearTimeout(tid);
+      return Promise.resolve(null);
     }
   }
 
@@ -1213,6 +1280,13 @@
       lastHistorySignature = sig;
       lastHistoryTimestamp = now;
 
+      if (data.activePlayer && data.activePlayer.id && data.playersRegistry && data.playersRegistry[data.activePlayer.id]?.blocked) {
+        data.activePlayer = null;
+        resetWorkspaceToFresh(data, 'Player 1');
+        saveData(data);
+        return { data, newlyUnlocked: [], blocked: true };
+      }
+
       data.stats.totalPlayed += 1;
       if (data.stats.gamesPlayedByGame[entry.gameId] !== undefined) {
         data.stats.gamesPlayedByGame[entry.gameId] += 1;
@@ -1384,7 +1458,7 @@
     getActivePlayer() {
       return loadData().activePlayer;
     },
-    registerPlayer(name, mobile) {
+    registerPlayer(name, mobile, remoteHintRecord) {
       const cleanName = typeof name === 'string' ? name.replace(/[<>]/g, '').trim().slice(0, 24) : '';
       if (cleanName.length < 2) {
         return { ok: false, error: 'Please enter a valid player name (at least 2 characters).' };
@@ -1401,11 +1475,46 @@
         data.playersRegistry[data.activePlayer.id].profileData = extractWorkspaceSnapshot(data);
       }
 
-      let record = data.playersRegistry[cleanMobile];
+      const localRec = data.playersRegistry[cleanMobile] || null;
+      const remoteRec = remoteHintRecord ? normalizePlayerRecord(cleanMobile, remoteHintRecord) : null;
+      let record = null;
+
+      if (localRec && remoteRec) {
+        const useRemoteBlock = (remoteRec.blockUpdatedAt || 0) >= (localRec.blockUpdatedAt || 0);
+        const keepRemoteState = (remoteRec.lastActiveAt || 0) >= (localRec.lastActiveAt || 0) || (remoteRec.totalPlayed || 0) > (localRec.totalPlayed || 0);
+        record = keepRemoteState ? remoteRec : localRec;
+        record.blocked = useRemoteBlock ? Boolean(remoteRec.blocked) : Boolean(localRec.blocked);
+        record.blockedAt = useRemoteBlock ? remoteRec.blockedAt : localRec.blockedAt;
+        record.blockUpdatedAt = Math.max(localRec.blockUpdatedAt || 0, remoteRec.blockUpdatedAt || 0);
+      } else {
+        record = remoteRec || localRec;
+      }
+
+      if (record && record.blocked) {
+        data.playersRegistry[cleanMobile] = record;
+        if (data.activePlayer && data.activePlayer.id === cleanMobile) {
+          data.activePlayer = null;
+          resetWorkspaceToFresh(data, 'Player 1');
+        }
+        saveData(data);
+        return {
+          ok: false,
+          blocked: true,
+          error: 'This mobile number is blocked by Admin. Please enter another mobile number.'
+        };
+      }
+
       let restored = false;
-      if (!record || isRecordExpired(record, now)) {
+      if (!record) {
         resetWorkspaceToFresh(data, cleanName);
         record = createPlayerRecord(cleanName, cleanMobile, now);
+        record.profileData = extractWorkspaceSnapshot(data);
+      } else if (isRecordExpired(record, now)) {
+        resetPlayerCycleRecord(record, now);
+        resetWorkspaceToFresh(data, cleanName);
+        record.name = cleanName;
+        record.lastActiveAt = now;
+        data.settings.playerName = cleanName;
         record.profileData = extractWorkspaceSnapshot(data);
       } else {
         restored = true;
@@ -1417,6 +1526,7 @@
         data.settings.playerName = cleanName;
         record.profileData = extractWorkspaceSnapshot(data);
       }
+
       data.playersRegistry[cleanMobile] = record;
       data.activePlayer = {
         id: cleanMobile,
@@ -1429,6 +1539,66 @@
       saveData(data);
       syncPlayerToCloud(record);
       return { ok: true, restored, player: data.activePlayer, record };
+    },
+    async registerPlayerAsync(name, mobile) {
+      const cleanMobile = sanitizeMobile(mobile);
+      let remoteRec = null;
+      if (cleanMobile && this.isCloudConfigured() && typeof global.fetch === 'function') {
+        remoteRec = await fetchCloudPlayer(cleanMobile);
+      }
+      return this.registerPlayer(name, mobile, remoteRec);
+    },
+    async checkActivePlayerStatus() {
+      const data = loadData();
+      const ap = data.activePlayer;
+      if (!ap || !ap.id) return { ok: true, active: null };
+      const localRec = data.playersRegistry && data.playersRegistry[ap.id];
+      if (localRec && localRec.blocked) {
+        data.activePlayer = null;
+        resetWorkspaceToFresh(data, 'Player 1');
+        saveData(data);
+        return { ok: false, blocked: true };
+      }
+      if (!this.isCloudConfigured() || typeof global.fetch !== 'function') {
+        return { ok: true, active: ap };
+      }
+      const remote = await fetchCloudPlayer(ap.id);
+      if (remote) {
+        const localBlockTime = localRec ? (localRec.blockUpdatedAt || 0) : 0;
+        const remoteBlockTime = remote.blockUpdatedAt || 0;
+        const isBlocked = remoteBlockTime >= localBlockTime ? Boolean(remote.blocked) : Boolean(localRec && localRec.blocked);
+        if (isBlocked) {
+          if (!data.playersRegistry) data.playersRegistry = {};
+          data.playersRegistry[ap.id] = remote;
+          data.activePlayer = null;
+          resetWorkspaceToFresh(data, 'Player 1');
+          saveData(data);
+          return { ok: false, blocked: true };
+        }
+      }
+      return { ok: true, active: loadData().activePlayer };
+    },
+    async setPlayerBlocked(mobile, shouldBlock, fallbackSnapshot) {
+      const cleanMobile = sanitizeMobile(mobile);
+      if (!cleanMobile) return { ok: false, error: 'Invalid mobile number' };
+      const data = loadData();
+      const now = Date.now();
+      let rec = data.playersRegistry[cleanMobile];
+      if (!rec && fallbackSnapshot) {
+        rec = normalizePlayerRecord(cleanMobile, fallbackSnapshot);
+      }
+      if (!rec) return { ok: false, error: 'Player not found' };
+      rec.blocked = Boolean(shouldBlock);
+      rec.blockedAt = rec.blocked ? now : null;
+      rec.blockUpdatedAt = now;
+      data.playersRegistry[cleanMobile] = rec;
+      if (rec.blocked && data.activePlayer && data.activePlayer.id === cleanMobile) {
+        data.activePlayer = null;
+        resetWorkspaceToFresh(data, 'Player 1');
+      }
+      saveData(data);
+      const synced = await syncPlayerToCloud(rec);
+      return { ok: true, blocked: rec.blocked, synced, record: rec };
     },
     switchPlayer() {
       const data = loadData();
@@ -1444,9 +1614,17 @@
     getAllPlayers() {
       const data = loadData();
       const now = Date.now();
-      return Object.values(data.playersRegistry || {})
-        .filter((rec) => !isRecordExpired(rec, now))
-        .sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+      let changed = false;
+      const list = Object.values(data.playersRegistry || {}).map((rec) => {
+        if (isRecordExpired(rec, now)) {
+          resetPlayerCycleRecord(rec, now);
+          syncPlayerToCloud(rec);
+          changed = true;
+        }
+        return rec;
+      });
+      if (changed) saveData(data);
+      return list.sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
     },
     async fetchAllPlayersWithCloud() {
       const now = Date.now();
@@ -1464,12 +1642,17 @@
       });
       Object.keys(cloudMap).forEach((pid) => {
         const remote = normalizePlayerRecord(pid, cloudMap[pid]);
-        if (!remote || isRecordExpired(remote, now)) return;
+        if (!remote) return;
+        if (isRecordExpired(remote, now)) {
+          resetPlayerCycleRecord(remote, now);
+          syncPlayerToCloud(remote);
+        }
         const local = merged[remote.id];
         if (!local) {
           merged[remote.id] = remote;
         } else {
           const keepRemoteMeta = (remote.lastActiveAt || 0) >= (local.lastActiveAt || 0);
+          const useRemoteBlock = (remote.blockUpdatedAt || 0) >= (local.blockUpdatedAt || 0);
           const mergedBest = Object.assign({}, local.gameBestScores);
           Object.keys(remote.gameBestScores || {}).forEach((gid) => {
             mergedBest[gid] = Math.max(mergedBest[gid] || 0, remote.gameBestScores[gid] || 0);
@@ -1496,6 +1679,9 @@
             id: remote.id,
             name: keepRemoteMeta ? remote.name : local.name,
             mobile: remote.mobile,
+            blocked: useRemoteBlock ? Boolean(remote.blocked) : Boolean(local.blocked),
+            blockedAt: useRemoteBlock ? remote.blockedAt : local.blockedAt,
+            blockUpdatedAt: Math.max(local.blockUpdatedAt || 0, remote.blockUpdatedAt || 0),
             totalPlayed: Math.max(local.totalPlayed || 0, remote.totalPlayed || 0),
             totalWins: Math.max(local.totalWins || 0, remote.totalWins || 0),
             totalLosses: Math.max(local.totalLosses || 0, remote.totalLosses || 0),
@@ -1504,7 +1690,7 @@
             gameBestScores: mergedBest,
             gameScores: mergedGameScores,
             recentGames: mergeRecentGamesLists(local.recentGames, remote.recentGames),
-            cycleStartedAt: Math.min(local.cycleStartedAt || local.registeredAt, remote.cycleStartedAt || remote.registeredAt),
+            cycleStartedAt: Math.max(local.cycleStartedAt || local.registeredAt, remote.cycleStartedAt || remote.registeredAt),
             registeredAt: Math.min(local.registeredAt || remote.registeredAt, remote.registeredAt || local.registeredAt),
             lastActiveAt: Math.max(local.lastActiveAt || 0, remote.lastActiveAt || 0)
           };
@@ -1522,7 +1708,7 @@
       const rows = [];
 
       players.forEach((p) => {
-        if (!p || !p.gameScores || !p.gameScores[gameId]) return;
+        if (!p || p.blocked || !p.gameScores || !p.gameScores[gameId]) return;
         const gs = p.gameScores[gameId];
         const played = Math.max(0, Number(gs.played) || 0);
         const wins = Math.max(0, Number(gs.wins) || 0);
@@ -1530,7 +1716,7 @@
         const bestScore = Math.max(0, Number(gs.bestScore) || 0);
         if (played === 0 && wins === 0 && totalPoints === 0 && bestScore === 0) return;
 
-        const primaryScore = isWinMode ? wins : (totalPoints > 0 ? totalPoints : wins * 10);
+        const primaryScore = isWinMode ? wins : totalPoints;
         rows.push({
           id: p.id,
           name: p.name || 'Player',
@@ -1541,7 +1727,7 @@
           totalPoints,
           bestScore,
           primaryScore,
-          scoreDisplay: isWinMode ? `${wins} Win${wins === 1 ? '' : 's'}` : `${primaryScore} pts`,
+          scoreDisplay: isWinMode ? `${wins} Win${wins === 1 ? '' : 's'}` : `${totalPoints} pts`,
           lastActiveAt: Number(p.lastActiveAt) || 0
         });
       });

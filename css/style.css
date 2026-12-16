@@ -2300,3 +2300,14 @@ body.gate-locked {
 [data-theme="light"] .lb-row--rank3 .lb-row__score {
   color: #6b21a8;
 }
+
+.player-admin-card--blocked {
+  border-color: rgba(239, 68, 68, 0.72);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.player-admin-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}

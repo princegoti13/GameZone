@@ -88,7 +88,7 @@
         }
         if (boardHeading) {
           const isWinMode = ['tic-tac-toe', 'rock-paper-scissors', 'memory'].includes(meta.id);
-          boardHeading.textContent = isWinMode ? 'Top 10 Players (By Wins)' : 'Top 10 Players (7-Day Score)';
+          boardHeading.textContent = isWinMode ? 'Top 10 Players (By Wins)' : 'Top 10 Players (By Score)';
         }
       }
 
@@ -128,7 +128,7 @@
         metaEl.className = 'lb-row__meta';
         metaEl.textContent = row.isWinMode
           ? `${row.wins} Wins • ${row.played} Played`
-          : `Best: ${row.bestScore} • ${row.wins} Wins • ${row.played} Played`;
+          : `Best Single Run: ${row.bestScore} pts • ${row.played} Played`;
 
         info.appendChild(nameEl);
         info.appendChild(metaEl);
