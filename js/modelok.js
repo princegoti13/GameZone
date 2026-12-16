@@ -256,6 +256,7 @@
     let isUnlocked = false;
     let allPlayers = [];
     let errTimer = null;
+    let cloudPollTimer = null;
 
     function showAuthError(msg) {
       if (!authError) return;
@@ -322,6 +323,10 @@
 
     function lockDashboard() {
       isUnlocked = false;
+      if (cloudPollTimer) {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = null;
+      }
       allPlayers = [];
       if (grid) grid.innerHTML = '';
       if (searchInput) searchInput.value = '';
@@ -354,6 +359,12 @@
         dashboard.style.display = 'block';
       }
       loadAndRender();
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      if (typeof Storage.isCloudConfigured === 'function' && Storage.isCloudConfigured()) {
+        cloudPollTimer = setInterval(() => {
+          if (isUnlocked && !document.hidden) loadAndRender();
+        }, 15000);
+      }
     }
 
     if (toggleVisBtn && passwordInput) {

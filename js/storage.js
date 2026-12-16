@@ -7,9 +7,8 @@
 
   const STORAGE_KEY = 'gamezone_platform_data_v1';
   const DATA_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-  // Optional: Paste your Firebase Realtime Database URL (e.g. https://your-app-default-rtdb.firebaseio.com)
-  // to collect player registrations & scores across multiple devices.
-  const CLOUD_DB_URL = '';
+  // Firebase Realtime Database URL for live cross-device player & score sync
+  const CLOUD_DB_URL = 'https://gamezone-4333f-default-rtdb.firebaseio.com';
 
   const GAMES_CATALOG = [
     {
