@@ -122,7 +122,8 @@
 
         const nameEl = document.createElement('div');
         nameEl.className = 'lb-row__name';
-        nameEl.textContent = row.id === activeId ? `${row.name} (You)` : row.name;
+        const avMeta = typeof Storage.getAvatarMeta === 'function' ? Storage.getAvatarMeta(row.avatarId) : { emoji: '🎮' };
+        nameEl.textContent = `${avMeta.emoji} ${row.id === activeId ? `${row.name} (You)` : row.name}`;
 
         const metaEl = document.createElement('div');
         metaEl.className = 'lb-row__meta';
@@ -153,7 +154,14 @@
         if (res && Array.isArray(res.players)) {
           cachedPlayers = res.players;
           if (syncPill) {
-            syncPill.textContent = res.source === 'cloud' ? '☁️ Live 7-Day Board' : '⏱️ 7-Day Local Board';
+            const ap = Storage.getActivePlayer();
+            if (ap) {
+              const startTs = Number(ap.cycleStartedAt) || Number(ap.registeredAt) || Date.now();
+              const resetStr = new Date(startTs + 7 * 24 * 60 * 60 * 1000).toLocaleString();
+              syncPill.textContent = res.source === 'cloud' ? `☁️ Live · Resets: ${resetStr}` : `⏱️ Resets: ${resetStr}`;
+            } else {
+              syncPill.textContent = res.source === 'cloud' ? '☁️ Live 7-Day Board' : '⏱️ 7-Day Local Board';
+            }
           }
           renderLeaderboard();
         }

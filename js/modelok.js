@@ -132,7 +132,13 @@
 
     const avatar = document.createElement('div');
     avatar.className = 'player-admin-card__avatar';
-    avatar.textContent = getInitials(player.name);
+    if (global.GameZone && global.GameZone.Storage && typeof global.GameZone.Storage.getAvatarMeta === 'function' && player.avatarId) {
+      const avMeta = global.GameZone.Storage.getAvatarMeta(player.avatarId);
+      avatar.textContent = avMeta.emoji;
+      avatar.style.background = avMeta.bg;
+    } else {
+      avatar.textContent = getInitials(player.name);
+    }
 
     const meta = document.createElement('div');
     const nameEl = document.createElement('h2');
@@ -241,12 +247,11 @@
     const foot = document.createElement('div');
     foot.className = 'player-admin-card__foot';
     const regSpan = document.createElement('span');
-    regSpan.textContent = `Joined: ${formatDate(player.registeredAt)}`;
+    regSpan.textContent = `Last: ${formatDate(player.lastActiveAt)}`;
     const cycleStart = Number(player.cycleStartedAt) || Number(player.registeredAt) || Date.now();
-    const msLeft = Math.max(0, (cycleStart + 7 * 24 * 60 * 60 * 1000) - Date.now());
-    const daysLeft = Math.max(1, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
+    const expiryDate = formatDate(cycleStart + 7 * 24 * 60 * 60 * 1000);
     const activeSpan = document.createElement('span');
-    activeSpan.textContent = `Resets in ${daysLeft}d · Last: ${formatDate(player.lastActiveAt)}`;
+    activeSpan.textContent = `Resets: ${expiryDate}`;
     foot.appendChild(regSpan);
     foot.appendChild(activeSpan);
 
@@ -317,10 +322,9 @@
     dateSpan.textContent = formatDate(item.timestamp);
 
     const ts = Number(item.timestamp) || Date.now();
-    const msLeft = Math.max(0, (ts + 7 * 24 * 60 * 60 * 1000) - Date.now());
-    const daysLeft = Math.max(1, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
+    const expDate = formatDate(ts + 7 * 24 * 60 * 60 * 1000);
     const expSpan = document.createElement('span');
-    expSpan.textContent = `Resets in ${daysLeft}d · ${item.status || 'Submitted'}`;
+    expSpan.textContent = `Expires: ${expDate} · ${item.status || 'Submitted'}`;
 
     foot.appendChild(dateSpan);
     foot.appendChild(expSpan);
@@ -372,6 +376,7 @@
       return JSON.stringify([
         player.name || '',
         player.mobile || '',
+        player.avatarId || 'boy-1',
         Boolean(player.blocked),
         player.blockUpdatedAt || 0,
         player.totalPlayed || 0,

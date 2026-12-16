@@ -10,6 +10,25 @@
   // Firebase Realtime Database URL for live cross-device player & score sync
   const CLOUD_DB_URL = 'https://gamezone-4333f-default-rtdb.firebaseio.com';
 
+  const AVATARS_CATALOG = [
+    { id: 'boy-1', label: 'Boy 1 · Cyber Ace', group: 'boy', emoji: '👦🏻', bg: 'linear-gradient(135deg, #00d4ff, #2563eb)' },
+    { id: 'boy-2', label: 'Boy 2 · Tech Pro', group: 'boy', emoji: '🧑🏻‍💻', bg: 'linear-gradient(135deg, #6366f1, #8b5cf6)' },
+    { id: 'boy-3', label: 'Boy 3 · Cool Racer', group: 'boy', emoji: '😎', bg: 'linear-gradient(135deg, #f59e0b, #ea580c)' },
+    { id: 'boy-4', label: 'Boy 4 · Ninja', group: 'boy', emoji: '🥷', bg: 'linear-gradient(135deg, #10b981, #0f766e)' },
+    { id: 'boy-5', label: 'Boy 5 · King', group: 'boy', emoji: '🤴🏻', bg: 'linear-gradient(135deg, #38bdf8, #4f46e5)' },
+    { id: 'girl-1', label: 'Girl 1 · Nova Star', group: 'girl', emoji: '👧🏻', bg: 'linear-gradient(135deg, #ec4899, #a855f7)' },
+    { id: 'girl-2', label: 'Girl 2 · Rockstar', group: 'girl', emoji: '👩🏻‍🎤', bg: 'linear-gradient(135deg, #f43f5e, #fb7185)' }
+  ];
+
+  function sanitizeAvatarId(id) {
+    const found = AVATARS_CATALOG.find((a) => a.id === id);
+    return found ? found.id : AVATARS_CATALOG[0].id;
+  }
+
+  function getAvatarMeta(id) {
+    return AVATARS_CATALOG.find((a) => a.id === id) || AVATARS_CATALOG[0];
+  }
+
   const GAMES_CATALOG = [
     {
       id: 'tic-tac-toe',
@@ -580,12 +599,13 @@
     data.settings.playerName = sanitizeName(playerName || 'Player 1');
   }
 
-  function createPlayerRecord(name, mobile, now) {
+  function createPlayerRecord(name, mobile, now, avatarId) {
     const ts = now || Date.now();
     return {
       id: mobile,
       name: sanitizeName(name),
       mobile,
+      avatarId: sanitizeAvatarId(avatarId),
       totalPlayed: 0,
       totalWins: 0,
       totalLosses: 0,
@@ -706,6 +726,7 @@
       });
     }
     rec.recentGames = normalizeRecentGamesList(src.recentGames);
+    rec.avatarId = sanitizeAvatarId(src.avatarId);
     rec.blocked = Boolean(src.blocked);
     rec.blockedAt = src.blockedAt ? Number(src.blockedAt) : null;
     rec.blockUpdatedAt = Math.max(0, Number(src.blockUpdatedAt) || (rec.blockedAt || 0));
@@ -978,12 +999,13 @@
           id: cleanMobile,
           name: rawName,
           mobile: cleanMobile,
+          avatarId: sanitizeAvatarId(parsed.activePlayer.avatarId),
           cycleStartedAt: cycleTs,
           registeredAt: regTs,
           lastActiveAt: Number(parsed.activePlayer.lastActiveAt) || Date.now()
         };
         if (!def.playersRegistry[cleanMobile]) {
-          def.playersRegistry[cleanMobile] = createPlayerRecord(rawName, cleanMobile, regTs);
+          def.playersRegistry[cleanMobile] = createPlayerRecord(rawName, cleanMobile, regTs, def.activePlayer.avatarId);
           def.playersRegistry[cleanMobile].cycleStartedAt = cycleTs;
           def.playersRegistry[cleanMobile].profileData = extractWorkspaceSnapshot(def);
         }
@@ -1047,6 +1069,9 @@
 
   const Storage = {
     CATALOG: GAMES_CATALOG,
+    AVATARS: AVATARS_CATALOG,
+    getAvatarMeta,
+    DATA_RETENTION_MS,
     getAll() {
       return loadData();
     },
@@ -1532,6 +1557,7 @@
         id: cleanMobile,
         name: cleanName,
         mobile: cleanMobile,
+        avatarId: sanitizeAvatarId(record.avatarId),
         cycleStartedAt: record.cycleStartedAt,
         registeredAt: record.registeredAt,
         lastActiveAt: now
@@ -1539,6 +1565,77 @@
       saveData(data);
       syncPlayerToCloud(record);
       return { ok: true, restored, player: data.activePlayer, record };
+    },
+    updatePlayerProfile(updates, remoteConflictRecord) {
+      const data = loadData();
+      const ap = data.activePlayer;
+      if (!ap || !ap.id) {
+        return { ok: false, error: 'No active player logged in.' };
+      }
+      const cleanName = typeof updates?.name === 'string'
+        ? updates.name.replace(/[<>]/g, '').trim().slice(0, 24)
+        : ap.name;
+      if (cleanName.length < 2) {
+        return { ok: false, error: 'Please enter a valid player name (at least 2 characters).' };
+      }
+      const cleanMobile = sanitizeMobile(updates?.mobile !== undefined ? updates.mobile : ap.mobile);
+      if (!cleanMobile) {
+        return { ok: false, error: 'Please enter a valid 10-digit mobile number (digits only).' };
+      }
+      const cleanAvatar = sanitizeAvatarId(updates?.avatarId || ap.avatarId);
+      const now = Date.now();
+      const oldMobile = ap.id;
+      let rec = data.playersRegistry[oldMobile] || createPlayerRecord(ap.name, oldMobile, ap.registeredAt || now, ap.avatarId);
+      rec.profileData = extractWorkspaceSnapshot(data);
+
+      if (cleanMobile !== oldMobile) {
+        const existingLocal = data.playersRegistry[cleanMobile];
+        const existingRemote = remoteConflictRecord ? normalizePlayerRecord(cleanMobile, remoteConflictRecord) : null;
+        const targetRec = existingRemote || existingLocal;
+        if (targetRec && targetRec.blocked) {
+          return { ok: false, error: 'That mobile number is blocked by Admin.' };
+        }
+        if (targetRec) {
+          return { ok: false, error: 'That mobile number already belongs to another player.' };
+        }
+        delete data.playersRegistry[oldMobile];
+        deleteCloudPlayer(oldMobile);
+      }
+
+      rec.id = cleanMobile;
+      rec.mobile = cleanMobile;
+      rec.name = cleanName;
+      rec.avatarId = cleanAvatar;
+      rec.lastActiveAt = now;
+      data.settings.playerName = cleanName;
+      rec.profileData = extractWorkspaceSnapshot(data);
+
+      data.playersRegistry[cleanMobile] = rec;
+      data.activePlayer = {
+        id: cleanMobile,
+        name: cleanName,
+        mobile: cleanMobile,
+        avatarId: cleanAvatar,
+        cycleStartedAt: rec.cycleStartedAt,
+        registeredAt: rec.registeredAt,
+        lastActiveAt: now
+      };
+      saveData(data);
+      syncPlayerToCloud(rec);
+      return { ok: true, player: data.activePlayer, record: rec };
+    },
+    async updatePlayerProfileAsync(updates) {
+      const data = loadData();
+      const ap = data.activePlayer;
+      if (!ap || !ap.id) {
+        return { ok: false, error: 'No active player logged in.' };
+      }
+      const cleanMobile = sanitizeMobile(updates?.mobile !== undefined ? updates.mobile : ap.mobile);
+      let conflictRec = null;
+      if (cleanMobile && cleanMobile !== ap.id && this.isCloudConfigured() && typeof global.fetch === 'function') {
+        conflictRec = await fetchCloudPlayer(cleanMobile);
+      }
+      return this.updatePlayerProfile(updates, conflictRec);
     },
     async registerPlayerAsync(name, mobile) {
       const cleanMobile = sanitizeMobile(mobile);
@@ -1679,6 +1776,7 @@
             id: remote.id,
             name: keepRemoteMeta ? remote.name : local.name,
             mobile: remote.mobile,
+            avatarId: sanitizeAvatarId(keepRemoteMeta ? remote.avatarId : local.avatarId),
             blocked: useRemoteBlock ? Boolean(remote.blocked) : Boolean(local.blocked),
             blockedAt: useRemoteBlock ? remote.blockedAt : local.blockedAt,
             blockUpdatedAt: Math.max(local.blockUpdatedAt || 0, remote.blockUpdatedAt || 0),
@@ -1720,6 +1818,7 @@
         rows.push({
           id: p.id,
           name: p.name || 'Player',
+          avatarId: sanitizeAvatarId(p.avatarId),
           gameId,
           isWinMode,
           played,

@@ -1284,11 +1284,322 @@
 
       initHomePage();
       initGamesPage();
+      initCornerProfileButton();
       const welcomeText = result.restored
         ? `Welcome back, ${result.player.name}! Previous scores restored.`
         : `Playing as ${result.player.name} (${result.player.mobile})`;
       showToast('Welcome to GameZone!', welcomeText, '🎮');
     });
+  }
+
+  function formatExpiryDateTime(ts) {
+    if (!ts) return '--';
+    try {
+      return new Date(ts).toLocaleString();
+    } catch (_err) {
+      return '--';
+    }
+  }
+
+  function initCornerProfileButton() {
+    if (document.getElementById('modelok-page')) return;
+    if (!global.GameZone || !global.GameZone.Storage) return;
+
+    const Storage = global.GameZone.Storage;
+    const navActions = document.querySelector('.nav-actions');
+    if (!navActions) return;
+
+    const active = Storage.getActivePlayer();
+    let profileBtn = document.getElementById('nav-profile-btn');
+    if (!active) {
+      if (profileBtn) profileBtn.hidden = true;
+      return;
+    }
+
+    if (!profileBtn) {
+      profileBtn = document.createElement('button');
+      profileBtn.id = 'nav-profile-btn';
+      profileBtn.type = 'button';
+      profileBtn.className = 'profile-corner-btn';
+      profileBtn.setAttribute('aria-label', 'Open Player Profile');
+      profileBtn.title = 'Edit Player Profile';
+
+      const avatarSpan = document.createElement('span');
+      avatarSpan.id = 'nav-profile-avatar';
+      avatarSpan.className = 'profile-corner-btn__avatar';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.id = 'nav-profile-name';
+      nameSpan.className = 'profile-corner-btn__name';
+
+      profileBtn.appendChild(avatarSpan);
+      profileBtn.appendChild(nameSpan);
+      navActions.prepend(profileBtn);
+
+      profileBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        openProfileModal();
+      });
+    }
+
+    function syncCornerButton() {
+      const ap = Storage.getActivePlayer();
+      if (!ap) {
+        profileBtn.hidden = true;
+        return;
+      }
+      profileBtn.hidden = false;
+      const meta = Storage.getAvatarMeta(ap.avatarId);
+      const avatarSpan = document.getElementById('nav-profile-avatar');
+      const nameSpan = document.getElementById('nav-profile-name');
+      if (avatarSpan) {
+        avatarSpan.textContent = meta.emoji;
+        avatarSpan.style.background = meta.bg;
+      }
+      if (nameSpan) {
+        nameSpan.textContent = ap.name || 'Player';
+      }
+    }
+
+    function ensureProfileModal() {
+      let modal = document.getElementById('profile-modal');
+      if (modal) return modal;
+
+      modal = document.createElement('div');
+      modal.id = 'profile-modal';
+      modal.className = 'modal-backdrop';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'profile-modal-title');
+
+      const box = document.createElement('div');
+      box.className = 'glass-card modal profile-modal-card anim-pop';
+
+      const header = document.createElement('div');
+      header.className = 'profile-modal__head';
+      const previewAvatar = document.createElement('div');
+      previewAvatar.id = 'profile-preview-avatar';
+      previewAvatar.className = 'profile-preview-avatar';
+      const headText = document.createElement('div');
+      const title = document.createElement('h2');
+      title.id = 'profile-modal-title';
+      title.className = 'modal__title';
+      title.textContent = 'Player Profile';
+      const expirySub = document.createElement('p');
+      expirySub.id = 'profile-expiry-text';
+      expirySub.className = 'profile-expiry-text';
+      headText.appendChild(title);
+      headText.appendChild(expirySub);
+      header.appendChild(previewAvatar);
+      header.appendChild(headText);
+
+      const form = document.createElement('form');
+      form.id = 'profile-update-form';
+      form.className = 'player-gate-form';
+      form.noValidate = true;
+
+      const avatarLabel = document.createElement('div');
+      avatarLabel.className = 'profile-section-label';
+      avatarLabel.textContent = 'Choose Avatar (5 Boys · 2 Girls)';
+
+      const avatarGrid = document.createElement('div');
+      avatarGrid.id = 'profile-avatar-grid';
+      avatarGrid.className = 'profile-avatar-grid';
+
+      const nameField = document.createElement('div');
+      nameField.className = 'contact-field';
+      const nLbl = document.createElement('label');
+      nLbl.setAttribute('for', 'profile-name-input');
+      nLbl.textContent = 'Player Name';
+      const nInp = document.createElement('input');
+      nInp.id = 'profile-name-input';
+      nInp.type = 'text';
+      nInp.className = 'form-control';
+      nInp.maxLength = 24;
+      nInp.required = true;
+      nameField.appendChild(nLbl);
+      nameField.appendChild(nInp);
+
+      const mobField = document.createElement('div');
+      mobField.className = 'contact-field';
+      const mLbl = document.createElement('label');
+      mLbl.setAttribute('for', 'profile-mobile-input');
+      mLbl.textContent = 'Mobile Number (10 digits)';
+      const mInp = document.createElement('input');
+      mInp.id = 'profile-mobile-input';
+      mInp.type = 'tel';
+      mInp.className = 'form-control';
+      mInp.maxLength = 10;
+      mInp.setAttribute('inputmode', 'numeric');
+      mInp.required = true;
+      mobField.appendChild(mLbl);
+      mobField.appendChild(mInp);
+
+      const errEl = document.createElement('div');
+      errEl.id = 'profile-alert';
+      errEl.className = 'player-gate-error';
+      errEl.setAttribute('role', 'alert');
+
+      const actions = document.createElement('div');
+      actions.className = 'modal__actions';
+      const saveBtn = document.createElement('button');
+      saveBtn.id = 'profile-save-btn';
+      saveBtn.type = 'submit';
+      saveBtn.className = 'btn btn--primary';
+      saveBtn.textContent = '💾 Save Profile';
+
+      const switchBtn = document.createElement('button');
+      switchBtn.id = 'profile-switch-btn';
+      switchBtn.type = 'button';
+      switchBtn.className = 'btn btn--secondary';
+      switchBtn.textContent = '🔄 Switch User';
+
+      const closeBtn = document.createElement('button');
+      closeBtn.id = 'profile-close-btn';
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn btn--secondary';
+      closeBtn.textContent = 'Close';
+
+      actions.appendChild(saveBtn);
+      actions.appendChild(switchBtn);
+      actions.appendChild(closeBtn);
+
+      form.appendChild(avatarLabel);
+      form.appendChild(avatarGrid);
+      form.appendChild(nameField);
+      form.appendChild(mobField);
+      form.appendChild(errEl);
+      form.appendChild(actions);
+
+      box.appendChild(header);
+      box.appendChild(form);
+      modal.appendChild(box);
+      document.body.appendChild(modal);
+
+      let selectedAvatar = 'boy-1';
+      let errTimer = null;
+
+      function showProfileErr(msg) {
+        errEl.textContent = msg;
+        errEl.classList.add('is-visible');
+        if (errTimer) clearTimeout(errTimer);
+        errTimer = setTimeout(() => errEl.classList.remove('is-visible'), 5000);
+      }
+
+      function renderAvatars(activeAvId) {
+        selectedAvatar = activeAvId;
+        const meta = Storage.getAvatarMeta(activeAvId);
+        previewAvatar.textContent = meta.emoji;
+        previewAvatar.style.background = meta.bg;
+
+        avatarGrid.innerHTML = '';
+        (Storage.AVATARS || []).forEach((av) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `profile-avatar-choice ${av.id === selectedAvatar ? 'is-selected' : ''}`;
+          btn.setAttribute('data-avatar-id', av.id);
+          btn.title = av.label;
+
+          const circle = document.createElement('span');
+          circle.className = 'profile-avatar-choice__circle';
+          circle.textContent = av.emoji;
+          circle.style.background = av.bg;
+
+          const lbl = document.createElement('span');
+          lbl.className = 'profile-avatar-choice__lbl';
+          lbl.textContent = av.group === 'girl' ? `Girl ${av.id.slice(-1)}` : `Boy ${av.id.slice(-1)}`;
+
+          btn.appendChild(circle);
+          btn.appendChild(lbl);
+          btn.addEventListener('click', () => {
+            if (global.GameZone.Audio) global.GameZone.Audio.click();
+            renderAvatars(av.id);
+          });
+          avatarGrid.appendChild(btn);
+        });
+      }
+
+      modal._syncFromStorage = () => {
+        const ap = Storage.getActivePlayer();
+        if (!ap) return;
+        nInp.value = ap.name || '';
+        mInp.value = ap.mobile || '';
+        const retention = Storage.DATA_RETENTION_MS || 7 * 24 * 60 * 60 * 1000;
+        const cycleStart = Number(ap.cycleStartedAt) || Number(ap.registeredAt) || Date.now();
+        expirySub.textContent = `Resets: ${formatExpiryDateTime(cycleStart + retention)}`;
+        errEl.classList.remove('is-visible');
+        renderAvatars(ap.avatarId || 'boy-1');
+      };
+
+      mInp.addEventListener('input', () => {
+        const cleaned = mInp.value.replace(/\D/g, '').slice(0, 10);
+        if (mInp.value !== cleaned) mInp.value = cleaned;
+        errEl.classList.remove('is-visible');
+      });
+      nInp.addEventListener('input', () => errEl.classList.remove('is-visible'));
+
+      closeBtn.addEventListener('click', () => closeModal('profile-modal'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal('profile-modal');
+      });
+
+      switchBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        closeModal('profile-modal');
+        Storage.switchPlayer();
+        if (global.location) global.location.href = resolveUrl('index.html');
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errEl.classList.remove('is-visible');
+        const payload = {
+          name: nInp.value,
+          mobile: mInp.value,
+          avatarId: selectedAvatar
+        };
+        const useAsync = typeof Storage.updatePlayerProfileAsync === 'function' &&
+          typeof Storage.isCloudConfigured === 'function' &&
+          Storage.isCloudConfigured() &&
+          typeof global.fetch === 'function';
+
+        let res;
+        if (useAsync) {
+          saveBtn.disabled = true;
+          saveBtn.textContent = '⏳ Saving...';
+          try {
+            res = await Storage.updatePlayerProfileAsync(payload);
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = '💾 Save Profile';
+          }
+        } else {
+          res = Storage.updatePlayerProfile(payload);
+        }
+
+        if (!res.ok) {
+          if (global.GameZone.Audio) global.GameZone.Audio.lose();
+          showProfileErr(res.error);
+          return;
+        }
+        if (global.GameZone.Audio) global.GameZone.Audio.win();
+        syncCornerButton();
+        const settingNameInput = document.getElementById('setting-player-name');
+        if (settingNameInput) settingNameInput.value = res.player.name;
+        closeModal('profile-modal');
+        showToast('Profile Updated!', `Saved as ${res.player.name} (${res.player.mobile})`, Storage.getAvatarMeta(res.player.avatarId).emoji);
+      });
+
+      return modal;
+    }
+
+    function openProfileModal() {
+      const modal = ensureProfileModal();
+      modal._syncFromStorage();
+      openModal('profile-modal');
+    }
+
+    syncCornerButton();
   }
 
   function syncSelects() {
@@ -1305,6 +1616,7 @@
     initGamesPage();
     initDeveloperContact();
     initPlayerGate();
+    initCornerProfileButton();
     enhanceSelects(document);
     setTimeout(syncSelects, 0);
     hideLoader();
