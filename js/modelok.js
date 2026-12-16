@@ -176,26 +176,43 @@
 
     const scoresTitle = document.createElement('div');
     scoresTitle.className = 'player-admin-scores__title';
-    scoresTitle.textContent = 'Game Scores';
+    scoresTitle.textContent = 'Last 5 Games Played';
     scoresBox.appendChild(scoresTitle);
 
-    const gameEntries = Object.entries(player.gameScores || {});
-    if (gameEntries.length === 0) {
-      const emptyRow = document.createElement('div');
-      emptyRow.className = 'player-admin-score-row';
-      const label = document.createElement('span');
-      label.className = 'player-admin-score-row__game';
-      label.textContent = 'No games played yet';
-      const val = document.createElement('span');
-      val.className = 'player-admin-score-row__val';
-      val.textContent = '--';
-      emptyRow.appendChild(label);
-      emptyRow.appendChild(val);
-      scoresBox.appendChild(emptyRow);
+    const recentList = Array.isArray(player.recentGames) ? player.recentGames.slice(0, 5) : [];
+    if (recentList.length > 0) {
+      recentList.forEach((g) => {
+        const row = document.createElement('div');
+        row.className = 'player-admin-score-row';
+
+        const gameSpan = document.createElement('span');
+        gameSpan.className = 'player-admin-score-row__game';
+        gameSpan.textContent = `${g.title || g.gameId} (${g.difficulty || 'medium'})`;
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'player-admin-score-row__val';
+        valSpan.textContent = g.scoreLabel || `${g.score || 0} pts`;
+
+        row.appendChild(gameSpan);
+        row.appendChild(valSpan);
+        scoresBox.appendChild(row);
+      });
     } else {
-      gameEntries
-        .sort((a, b) => (b[1].bestScore || 0) - (a[1].bestScore || 0))
-        .forEach(([gid, info]) => {
+      const gameEntries = Object.entries(player.gameScores || {}).slice(0, 5);
+      if (gameEntries.length === 0) {
+        const emptyRow = document.createElement('div');
+        emptyRow.className = 'player-admin-score-row';
+        const label = document.createElement('span');
+        label.className = 'player-admin-score-row__game';
+        label.textContent = 'No games played yet';
+        const val = document.createElement('span');
+        val.className = 'player-admin-score-row__val';
+        val.textContent = '--';
+        emptyRow.appendChild(label);
+        emptyRow.appendChild(val);
+        scoresBox.appendChild(emptyRow);
+      } else {
+        gameEntries.forEach(([gid, info]) => {
           const row = document.createElement('div');
           row.className = 'player-admin-score-row';
 
@@ -211,6 +228,7 @@
           row.appendChild(valSpan);
           scoresBox.appendChild(row);
         });
+      }
     }
 
     const foot = document.createElement('div');
@@ -232,6 +250,68 @@
     return card;
   }
 
+  function buildFeedbackCard(item) {
+    const card = document.createElement('article');
+    card.className = 'glass-card player-admin-card feedback-admin-card';
+
+    const head = document.createElement('div');
+    head.className = 'player-admin-card__head';
+
+    const identity = document.createElement('div');
+    identity.className = 'player-admin-card__identity';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'player-admin-card__avatar';
+    avatar.textContent = item.kind === 'bug' ? '🐞' : '⭐';
+
+    const meta = document.createElement('div');
+    const nameEl = document.createElement('h2');
+    nameEl.className = 'player-admin-card__name';
+    nameEl.textContent = item.name || 'Player';
+
+    const subEl = document.createElement('div');
+    subEl.className = 'player-admin-card__mobile';
+    const subParts = [];
+    if (item.mobile) subParts.push(`📱 ${item.mobile}`);
+    if (item.email) subParts.push(`✉️ ${item.email}`);
+    subEl.textContent = subParts.length ? subParts.join(' · ') : (item.kind === 'bug' ? 'Bug Report' : 'Player Review');
+
+    meta.appendChild(nameEl);
+    meta.appendChild(subEl);
+    identity.appendChild(avatar);
+    identity.appendChild(meta);
+
+    const badge = document.createElement('span');
+    badge.className = `badge ${item.kind === 'bug' ? 'badge--hard' : 'badge--easy'}`;
+    badge.textContent = item.kind === 'bug' ? 'Bug / Issue' : `${'⭐'.repeat(item.rating || 5)} (${item.rating || 5}/5)`;
+
+    head.appendChild(identity);
+    head.appendChild(badge);
+
+    const msgBox = document.createElement('div');
+    msgBox.className = 'feedback-admin-message';
+    msgBox.textContent = item.message || '';
+
+    const foot = document.createElement('div');
+    foot.className = 'player-admin-card__foot';
+    const dateSpan = document.createElement('span');
+    dateSpan.textContent = formatDate(item.timestamp);
+
+    const ts = Number(item.timestamp) || Date.now();
+    const msLeft = Math.max(0, (ts + 7 * 24 * 60 * 60 * 1000) - Date.now());
+    const daysLeft = Math.max(1, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
+    const expSpan = document.createElement('span');
+    expSpan.textContent = `Resets in ${daysLeft}d · ${item.status || 'Submitted'}`;
+
+    foot.appendChild(dateSpan);
+    foot.appendChild(expSpan);
+
+    card.appendChild(head);
+    card.appendChild(msgBox);
+    card.appendChild(foot);
+    return card;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const pageRoot = document.getElementById('modelok-page');
     if (!pageRoot || !global.GameZone || !global.GameZone.Storage) return;
@@ -246,15 +326,27 @@
     const lockBtn = document.getElementById('modelok-lock-btn');
 
     const grid = document.getElementById('admin-players-grid');
+    const feedbackGrid = document.getElementById('admin-feedback-grid');
     const searchInput = document.getElementById('admin-player-search');
+    const feedbackSearchInput = document.getElementById('admin-feedback-search');
     const refreshBtn = document.getElementById('admin-refresh-btn');
     const totalPlayersEl = document.getElementById('admin-total-players');
     const totalSessionsEl = document.getElementById('admin-total-sessions');
+    const totalFeedbackEl = document.getElementById('admin-total-feedback');
+    const tabFeedbackCountEl = document.getElementById('admin-tab-feedback-count');
+    const tabUsersBtn = document.getElementById('admin-tab-users');
+    const tabFeedbackBtn = document.getElementById('admin-tab-feedback');
+    const panelUsers = document.getElementById('admin-panel-users');
+    const panelFeedback = document.getElementById('admin-panel-feedback');
+    const fbFilterBtns = Array.from(document.querySelectorAll('[data-fb-filter]'));
     const syncBadge = document.getElementById('admin-sync-badge');
     const cloudBanner = document.getElementById('admin-cloud-banner');
 
     let isUnlocked = false;
     let allPlayers = [];
+    let allFeedback = [];
+    let fbKindFilter = 'all';
+    let activeSection = 'users';
     let errTimer = null;
     let cloudPollTimer = null;
 
@@ -299,26 +391,99 @@
       });
     }
 
+    function renderFeedbackCards() {
+      if (!isUnlocked || !feedbackGrid) return;
+      const q = feedbackSearchInput ? feedbackSearchInput.value.trim().toLowerCase() : '';
+      const filtered = allFeedback.filter((item) => {
+        if (fbKindFilter !== 'all' && item.kind !== fbKindFilter) return false;
+        if (!q) return true;
+        return (
+          String(item.name || '').toLowerCase().includes(q) ||
+          String(item.email || '').toLowerCase().includes(q) ||
+          String(item.mobile || '').includes(q) ||
+          String(item.message || '').toLowerCase().includes(q)
+        );
+      });
+
+      if (totalFeedbackEl) totalFeedbackEl.textContent = String(allFeedback.length);
+      if (tabFeedbackCountEl) tabFeedbackCountEl.textContent = String(allFeedback.length);
+
+      feedbackGrid.innerHTML = '';
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'glass-card empty-state';
+        empty.style.gridColumn = '1 / -1';
+        empty.textContent = allFeedback.length === 0
+          ? 'No bug reports or feedback messages yet.'
+          : 'No messages match your filter.';
+        feedbackGrid.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((item) => {
+        feedbackGrid.appendChild(buildFeedbackCard(item));
+      });
+    }
+
+    function switchSection(section) {
+      activeSection = section === 'feedback' ? 'feedback' : 'users';
+      const showUsers = activeSection === 'users';
+      if (tabUsersBtn) {
+        tabUsersBtn.classList.toggle('is-active', showUsers);
+        tabUsersBtn.setAttribute('aria-selected', String(showUsers));
+      }
+      if (tabFeedbackBtn) {
+        tabFeedbackBtn.classList.toggle('is-active', !showUsers);
+        tabFeedbackBtn.setAttribute('aria-selected', String(!showUsers));
+      }
+      if (panelUsers) {
+        panelUsers.hidden = !showUsers;
+        panelUsers.style.display = showUsers ? 'block' : 'none';
+      }
+      if (panelFeedback) {
+        panelFeedback.hidden = showUsers;
+        panelFeedback.style.display = showUsers ? 'none' : 'block';
+      }
+    }
+
     async function loadAndRender() {
       if (!isUnlocked) return;
       if (cloudBanner) {
         cloudBanner.hidden = typeof Storage.isCloudConfigured === 'function' ? Storage.isCloudConfigured() : true;
       }
       allPlayers = Storage.getAllPlayers();
+      allFeedback = typeof Storage.getFeedbackReports === 'function' ? Storage.getFeedbackReports() : [];
       renderCards();
+      renderFeedbackCards();
+
+      const tasks = [];
       if (typeof Storage.fetchAllPlayersWithCloud === 'function') {
-        const res = await Storage.fetchAllPlayersWithCloud();
-        if (isUnlocked && res && Array.isArray(res.players)) {
-          allPlayers = res.players;
-          if (syncBadge) {
-            syncBadge.textContent = res.source === 'cloud' ? '☁️ Cloud + Local Sync' : '💾 Local Storage';
-          }
-          if (cloudBanner && res.source === 'cloud') {
-            cloudBanner.hidden = true;
-          }
-          renderCards();
-        }
+        tasks.push(
+          Storage.fetchAllPlayersWithCloud().then((res) => {
+            if (isUnlocked && res && Array.isArray(res.players)) {
+              allPlayers = res.players;
+              if (syncBadge) {
+                syncBadge.textContent = res.source === 'cloud' ? '☁️ Cloud + Local Sync' : '💾 Local Storage';
+              }
+              if (cloudBanner && res.source === 'cloud') {
+                cloudBanner.hidden = true;
+              }
+              renderCards();
+            }
+          })
+        );
       }
+      if (typeof Storage.fetchAllFeedbackWithCloud === 'function') {
+        tasks.push(
+          Storage.fetchAllFeedbackWithCloud().then((res) => {
+            if (isUnlocked && res && Array.isArray(res.items)) {
+              allFeedback = res.items;
+              renderFeedbackCards();
+            }
+          })
+        );
+      }
+      await Promise.all(tasks);
     }
 
     function lockDashboard() {
@@ -328,8 +493,12 @@
         cloudPollTimer = null;
       }
       allPlayers = [];
+      allFeedback = [];
       if (grid) grid.innerHTML = '';
+      if (feedbackGrid) feedbackGrid.innerHTML = '';
       if (searchInput) searchInput.value = '';
+      if (feedbackSearchInput) feedbackSearchInput.value = '';
+      switchSection('users');
       if (passwordInput) {
         passwordInput.value = '';
         passwordInput.type = 'password';
@@ -411,6 +580,34 @@
     if (searchInput) {
       searchInput.addEventListener('input', renderCards);
     }
+
+    if (feedbackSearchInput) {
+      feedbackSearchInput.addEventListener('input', renderFeedbackCards);
+    }
+
+    if (tabUsersBtn) {
+      tabUsersBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        switchSection('users');
+      });
+    }
+
+    if (tabFeedbackBtn) {
+      tabFeedbackBtn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        switchSection('feedback');
+      });
+    }
+
+    fbFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (global.GameZone.Audio) global.GameZone.Audio.click();
+        fbFilterBtns.forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        fbKindFilter = btn.getAttribute('data-fb-filter') || 'all';
+        renderFeedbackCards();
+      });
+    });
 
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => {

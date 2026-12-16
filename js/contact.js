@@ -319,6 +319,15 @@
           summary: p.message.slice(0, 48),
           status: statusText
         });
+        if (typeof Storage.recordSupportReport === 'function') {
+          Storage.recordSupportReport({
+            kind: 'bug',
+            name: p.name,
+            email: p.email,
+            message: p.message,
+            status: statusText
+          });
+        }
 
         printSubmittedReceipt({
           kind: 'Bug / Issue Report',
@@ -347,6 +356,15 @@
           summary: p.message.slice(0, 48),
           status: 'Email Fallback'
         });
+        if (typeof Storage.recordSupportReport === 'function') {
+          Storage.recordSupportReport({
+            kind: 'bug',
+            name: p.name,
+            email: p.email,
+            message: p.message,
+            status: 'Saved'
+          });
+        }
         printSubmittedReceipt({
           kind: 'Bug / Issue Report',
           status: 'Saved Locally',
@@ -413,6 +431,17 @@
           summary: p.message.slice(0, 48),
           status: statusText
         });
+        if (typeof Storage.recordSupportReport === 'function') {
+          const ap = typeof Storage.getActivePlayer === 'function' ? Storage.getActivePlayer() : null;
+          Storage.recordSupportReport({
+            kind: 'feedback',
+            name: (ap && ap.name) || settings.playerName || 'Player',
+            mobile: (ap && ap.mobile) || '',
+            rating: p.rating,
+            message: p.message,
+            status: statusText
+          });
+        }
 
         printSubmittedReceipt({
           kind: 'Feedback',
@@ -440,6 +469,17 @@
           summary: p.message.slice(0, 48),
           status: 'Saved Locally'
         });
+        if (typeof Storage.recordSupportReport === 'function') {
+          const ap = typeof Storage.getActivePlayer === 'function' ? Storage.getActivePlayer() : null;
+          Storage.recordSupportReport({
+            kind: 'feedback',
+            name: (ap && ap.name) || settings.playerName || 'Player',
+            mobile: (ap && ap.mobile) || '',
+            rating: p.rating,
+            message: p.message,
+            status: 'Saved'
+          });
+        }
         printSubmittedReceipt({
           kind: 'Feedback',
           status: 'Saved Locally',

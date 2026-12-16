@@ -371,7 +371,8 @@
         'candy-match': 'level'
       },
       activePlayer: null,
-      playersRegistry: {}
+      playersRegistry: {},
+      feedbackReports: []
     };
   }
 
@@ -592,11 +593,73 @@
       totalScore: 0,
       gameBestScores: {},
       gameScores: {},
+      recentGames: [],
       cycleStartedAt: ts,
       registeredAt: ts,
       lastActiveAt: ts,
       profileData: null
     };
+  }
+
+  function normalizeRecentGamesList(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((item) => item && typeof item.gameId === 'string')
+      .map((item) => ({
+        gameId: item.gameId.slice(0, 40),
+        title: typeof item.title === 'string' ? item.title.slice(0, 40) : item.gameId,
+        difficulty: typeof item.difficulty === 'string' ? item.difficulty.slice(0, 20) : 'medium',
+        outcome: typeof item.outcome === 'string' ? item.outcome.slice(0, 20) : 'played',
+        scoreLabel: typeof item.scoreLabel === 'string' ? item.scoreLabel.slice(0, 40) : `${Math.max(0, Number(item.score) || 0)} pts`,
+        score: Math.max(0, Number(item.score) || 0),
+        timestamp: Number(item.timestamp) || 0
+      }))
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      .slice(0, 5);
+  }
+
+  function normalizeFeedbackReport(src, fallbackId) {
+    if (!src || typeof src !== 'object') return null;
+    const msg = typeof src.message === 'string' ? src.message.replace(/[<>]/g, '').trim().slice(0, 1500) : '';
+    if (!msg) return null;
+    const ts = Number(src.timestamp) || Date.now();
+    const rawId = typeof src.id === 'string' ? src.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) : '';
+    const id = rawId || fallbackId || `${ts}-${Math.random().toString(36).slice(2, 7)}`;
+    const kind = src.kind === 'bug' ? 'bug' : 'feedback';
+    const ratingNum = kind === 'feedback' ? Math.min(5, Math.max(1, Number(src.rating) || 5)) : null;
+    return {
+      id,
+      kind,
+      name: typeof src.name === 'string' ? (src.name.replace(/[<>]/g, '').trim().slice(0, 40) || 'Player') : 'Player',
+      mobile: sanitizeMobile(src.mobile) || '',
+      email: typeof src.email === 'string' ? src.email.replace(/[<>]/g, '').trim().slice(0, 80) : '',
+      rating: ratingNum,
+      message: msg,
+      status: typeof src.status === 'string' ? src.status.slice(0, 32) : 'Submitted',
+      timestamp: ts
+    };
+  }
+
+  function isFeedbackExpired(item, now) {
+    if (!item || typeof item !== 'object') return true;
+    const ts = Number(item.timestamp) || 0;
+    return !ts || (now - ts) >= DATA_RETENTION_MS;
+  }
+
+  function mergeRecentGamesLists(listA, listB) {
+    const combined = [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])];
+    const seen = new Set();
+    const out = [];
+    combined
+      .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
+      .forEach((g) => {
+        if (!g || !g.gameId) return;
+        const key = `${g.timestamp || 0}|${g.gameId}|${g.scoreLabel || ''}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(g);
+      });
+    return out.slice(0, 5);
   }
 
   function normalizePlayerRecord(id, src) {
@@ -630,6 +693,7 @@
         }
       });
     }
+    rec.recentGames = normalizeRecentGamesList(src.recentGames);
     if (src.profileData && typeof src.profileData === 'object') {
       const normalizedWorkspace = createDefaultData();
       mergeWorkspaceFields(normalizedWorkspace, src.profileData);
@@ -686,6 +750,77 @@
         changed = true;
       }
     }
+    return changed;
+  }
+
+  function syncFeedbackToCloud(report) {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !report || typeof global.fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      const body = JSON.stringify(report);
+      const opts = {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body
+      };
+      if (body.length < 60000) opts.keepalive = true;
+      return global.fetch(`${base}/feedbacks/${encodeURIComponent(report.id)}.json`, opts)
+        .then((res) => Boolean(res && res.ok))
+        .catch(() => false);
+    } catch (_err) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function fetchCloudFeedbacks() {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || typeof global.fetch !== 'function') {
+      return Promise.resolve(null);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      return global.fetch(`${base}/feedbacks.json`)
+        .then((res) => (res && res.ok ? res.json() : null))
+        .catch(() => null);
+    } catch (_err) {
+      return Promise.resolve(null);
+    }
+  }
+
+  function deleteCloudFeedback(fid) {
+    if (!CLOUD_DB_URL || !CLOUD_DB_URL.trim() || !fid || typeof global.fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    try {
+      const base = CLOUD_DB_URL.trim().replace(/\/+$/, '');
+      return global.fetch(`${base}/feedbacks/${encodeURIComponent(fid)}.json`, {
+        method: 'DELETE'
+      })
+        .then((res) => Boolean(res && res.ok))
+        .catch(() => false);
+    } catch (_err) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function pruneExpiredFeedback(data, now) {
+    const ts = now || Date.now();
+    if (!Array.isArray(data.feedbackReports)) {
+      data.feedbackReports = [];
+      return false;
+    }
+    const kept = [];
+    let changed = false;
+    data.feedbackReports.forEach((item) => {
+      if (isFeedbackExpired(item, ts)) {
+        if (item && item.id) deleteCloudFeedback(item.id);
+        changed = true;
+      } else {
+        kept.push(item);
+      }
+    });
+    if (changed) data.feedbackReports = kept;
     return changed;
   }
 
@@ -748,6 +883,13 @@
       });
     }
 
+    if (Array.isArray(parsed.feedbackReports)) {
+      def.feedbackReports = parsed.feedbackReports
+        .map((f) => normalizeFeedbackReport(f))
+        .filter(Boolean)
+        .slice(0, 100);
+    }
+
     if (parsed.activePlayer && typeof parsed.activePlayer === 'object') {
       const cleanMobile = sanitizeMobile(parsed.activePlayer.mobile || parsed.activePlayer.id);
       const rawName = typeof parsed.activePlayer.name === 'string'
@@ -785,7 +927,10 @@
           return initial;
         }
         const merged = deepMergeDefaults(JSON.parse(raw));
-        if (pruneExpiredPlayers(merged, Date.now())) {
+        const now = Date.now();
+        const pExpired = pruneExpiredPlayers(merged, now);
+        const fExpired = pruneExpiredFeedback(merged, now);
+        if (pExpired || fExpired) {
           saveData(merged);
         }
         return merged;
@@ -797,8 +942,11 @@
     }
     if (!memoryFallback) {
       memoryFallback = createDefaultData();
-    } else if (pruneExpiredPlayers(memoryFallback, Date.now())) {
-      saveData(memoryFallback);
+    } else {
+      const now = Date.now();
+      if (pruneExpiredPlayers(memoryFallback, now) || pruneExpiredFeedback(memoryFallback, now)) {
+        saveData(memoryFallback);
+      }
     }
     return memoryFallback;
   }
@@ -1188,6 +1336,20 @@
           existingGs.bestLabel = entry.scoreLabel;
         }
         rec.gameScores[entry.gameId] = existingGs;
+
+        const sessionLabel = entry.scoreLabel || (numericScore > 0 ? `${numericScore} pts` : (entry.outcome === 'win' ? 'Won' : 'Completed'));
+        rec.recentGames = [
+          {
+            gameId: entry.gameId,
+            title: gameTitle,
+            difficulty: diff,
+            outcome: entry.outcome || 'played',
+            scoreLabel: sessionLabel,
+            score: numericScore,
+            timestamp: now
+          },
+          ...(Array.isArray(rec.recentGames) ? rec.recentGames : [])
+        ].slice(0, 5);
       }
 
       saveData(data);
@@ -1318,6 +1480,7 @@
             totalScore: Math.max(local.totalScore || 0, remote.totalScore || 0),
             gameBestScores: mergedBest,
             gameScores: mergedGameScores,
+            recentGames: mergeRecentGamesLists(local.recentGames, remote.recentGames),
             cycleStartedAt: Math.min(local.cycleStartedAt || local.registeredAt, remote.cycleStartedAt || remote.registeredAt),
             registeredAt: Math.min(local.registeredAt || remote.registeredAt, remote.registeredAt || local.registeredAt),
             lastActiveAt: Math.max(local.lastActiveAt || 0, remote.lastActiveAt || 0)
@@ -1326,6 +1489,63 @@
       });
       return {
         players: Object.values(merged).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0)),
+        source: 'cloud'
+      };
+    },
+    recordSupportReport(report) {
+      const data = loadData();
+      const now = Date.now();
+      pruneExpiredFeedback(data, now);
+      const ap = data.activePlayer;
+      const entry = normalizeFeedbackReport({
+        id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+        kind: report && report.kind === 'bug' ? 'bug' : 'feedback',
+        name: (report && report.name) || (ap && ap.name) || (data.settings && data.settings.playerName) || 'Player',
+        mobile: (report && report.mobile) || (ap && ap.mobile) || '',
+        email: (report && report.email) || '',
+        rating: report && report.rating,
+        message: report && report.message,
+        status: (report && report.status) || 'Submitted',
+        timestamp: now
+      });
+      if (!entry) return null;
+      data.feedbackReports = [entry, ...(Array.isArray(data.feedbackReports) ? data.feedbackReports : [])].slice(0, 100);
+      saveData(data);
+      syncFeedbackToCloud(entry);
+      return entry;
+    },
+    getFeedbackReports() {
+      const data = loadData();
+      const now = Date.now();
+      return (data.feedbackReports || [])
+        .filter((item) => !isFeedbackExpired(item, now))
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    },
+    async fetchAllFeedbackWithCloud() {
+      const now = Date.now();
+      const localList = this.getFeedbackReports();
+      if (!this.isCloudConfigured()) {
+        return { items: localList, source: 'local' };
+      }
+      const cloudMap = await fetchCloudFeedbacks();
+      if (!cloudMap || typeof cloudMap !== 'object') {
+        return { items: localList, source: 'local' };
+      }
+      const merged = {};
+      localList.forEach((item) => {
+        merged[item.id] = item;
+      });
+      Object.keys(cloudMap).forEach((fid) => {
+        const normalized = normalizeFeedbackReport(cloudMap[fid], fid);
+        if (!normalized) return;
+        if (isFeedbackExpired(normalized, now)) {
+          deleteCloudFeedback(normalized.id);
+          return;
+        }
+        merged[normalized.id] = normalized;
+      });
+      return {
+        items: Object.values(merged).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)),
         source: 'cloud'
       };
     },

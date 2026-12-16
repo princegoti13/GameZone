@@ -82,30 +82,60 @@
       <div class="admin-hero">
         <div>
           <span class="section-label">Admin Dashboard</span>
-          <h1 class="section-title">Player Data &amp; Scores</h1>
+          <h1 class="section-title">Users Data &amp; Feedback</h1>
         </div>
         <div class="admin-summary-pills">
           <span class="stat-pill">👥 Players: <strong id="admin-total-players">0</strong></span>
           <span class="stat-pill">🎮 Sessions: <strong id="admin-total-sessions">0</strong></span>
+          <span class="stat-pill">💬 Feedback: <strong id="admin-total-feedback">0</strong></span>
           <span class="stat-pill" id="admin-sync-badge">💾 Local Storage</span>
         </div>
       </div>
 
-      <div class="glass-card admin-toolbar">
-        <div class="admin-search-wrap">
-          <input id="admin-player-search" type="search" class="form-control" placeholder="Search player name or mobile number..." aria-label="Search player name or mobile number" />
-        </div>
-        <div class="admin-toolbar-actions">
-          <button id="admin-refresh-btn" type="button" class="btn btn--secondary btn--sm">🔄 Refresh Data</button>
+      <div class="admin-section-tabs" role="tablist" aria-label="Admin sections">
+        <button id="admin-tab-users" type="button" class="support-tab is-active" role="tab" aria-selected="true" aria-controls="admin-panel-users">
+          👥 User Data &amp; Last 5 Games
+        </button>
+        <button id="admin-tab-feedback" type="button" class="support-tab" role="tab" aria-selected="false" aria-controls="admin-panel-feedback">
+          💬 Bug &amp; Feedback (<span id="admin-tab-feedback-count">0</span>)
+        </button>
+        <div class="admin-tab-actions">
+          <button id="admin-refresh-btn" type="button" class="btn btn--secondary btn--sm">🔄 Refresh</button>
           <button id="modelok-lock-btn" type="button" class="btn btn--danger btn--sm">🔒 Lock</button>
         </div>
       </div>
 
       <div id="admin-cloud-banner" class="glass-card admin-cloud-banner" hidden>
-        <strong>💾 Local Storage Mode:</strong> Live link shows only this browser's players because no Cloud Database URL is connected yet. To view scores from all phones/devices, add your free Firebase Realtime Database URL to <code>CLOUD_DB_URL</code> in <code>js/storage.js</code> and push via <code>sync.bat</code>.
+        <strong>💾 Local Storage Mode:</strong> Showing only this browser's data because no Cloud Database URL is connected yet.
       </div>
 
-      <div id="admin-players-grid" class="admin-players-grid"></div>
+      <!-- Part 1: User Data & Last 5 Games -->
+      <div id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users">
+        <div class="glass-card admin-toolbar">
+          <div class="admin-search-wrap">
+            <input id="admin-player-search" type="search" class="form-control" placeholder="Search player name or mobile number..." aria-label="Search player name or mobile number" />
+          </div>
+          <span class="badge badge--easy">Showing Last 5 Games / User • 7-Day Cycle</span>
+        </div>
+
+        <div id="admin-players-grid" class="admin-players-grid"></div>
+      </div>
+
+      <!-- Part 2: User Bug Messages & Feedback (7-Day Auto-Reset) -->
+      <div id="admin-panel-feedback" role="tabpanel" aria-labelledby="admin-tab-feedback" hidden>
+        <div class="glass-card admin-toolbar">
+          <div class="admin-search-wrap">
+            <input id="admin-feedback-search" type="search" class="form-control" placeholder="Search bug or feedback message, name, email..." aria-label="Search bug or feedback messages" />
+          </div>
+          <div class="category-chips" role="group" aria-label="Filter messages by type">
+            <button type="button" class="chip is-active" data-fb-filter="all">All</button>
+            <button type="button" class="chip" data-fb-filter="bug">🐞 Bug / Issue</button>
+            <button type="button" class="chip" data-fb-filter="feedback">⭐ Feedback</button>
+          </div>
+        </div>
+
+        <div id="admin-feedback-grid" class="admin-players-grid"></div>
+      </div>
     </section>
   </main>
 

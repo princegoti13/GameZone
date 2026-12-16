@@ -2074,3 +2074,29 @@ body.gate-locked {
   background: rgba(0, 212, 255, 0.12);
   color: var(--neon-blue);
 }
+
+.admin-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.admin-tab-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.feedback-admin-message {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
