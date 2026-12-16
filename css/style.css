@@ -1405,11 +1405,91 @@ main.container {
 .footer__links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 18px;
 }
 
-.footer__links a:hover {
+.footer__links a:hover,
+.footer__contact-btn:hover {
   color: var(--neon-blue);
+}
+
+.footer__dev {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.footer__dev a {
+  color: var(--neon-blue);
+  font-weight: 600;
+}
+
+.footer__contact-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--neon-blue);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Contact Developer Cards & Modal */
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.contact-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contact-card__label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.contact-card__value {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.contact-card__value a {
+  color: var(--neon-blue);
+}
+
+.contact-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  margin: 14px 0 20px;
+}
+
+.contact-modal-row {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-glass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.contact-modal-row a {
+  color: var(--neon-blue);
+  font-weight: 700;
 }
 
 .empty-state {

@@ -978,6 +978,132 @@
     if (e.key === 'Escape') closeAllCustomDropdowns();
   });
 
+  function initDeveloperContact() {
+    const DEV_INFO = {
+      name: 'Prince Goti',
+      email: 'princegoti13@gmail.com',
+      phone: '+91 90232 32766',
+      phoneHref: 'tel:+919023232766',
+      github: 'https://github.com/princegoti13/GameZone'
+    };
+
+    // Ensure every page footer has a "Contact Developer" button
+    const footerLinks = document.querySelector('.footer__links');
+    if (footerLinks && !document.getElementById('open-contact-dev-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'open-contact-dev-btn';
+      btn.type = 'button';
+      btn.className = 'footer__contact-btn';
+      btn.textContent = 'Contact Developer';
+      footerLinks.appendChild(btn);
+    }
+
+    // Build reusable Contact Developer modal if not already present
+    let modal = document.getElementById('contact-dev-modal');
+    if (!modal && document.body && typeof document.body.appendChild === 'function') {
+      modal = document.createElement('div');
+      modal.id = 'contact-dev-modal';
+      modal.className = 'modal-backdrop';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'contact-dev-title');
+
+      const box = document.createElement('div');
+      box.className = 'glass-card modal anim-pop';
+
+      const icon = document.createElement('div');
+      icon.className = 'modal__icon';
+      icon.textContent = '👨‍💻';
+
+      const title = document.createElement('h2');
+      title.id = 'contact-dev-title';
+      title.className = 'modal__title';
+      title.textContent = 'Contact Developer';
+
+      const sub = document.createElement('p');
+      sub.className = 'modal__body';
+      sub.style.marginBottom = '8px';
+      sub.textContent = 'Have feedback, bug reports, or collaboration ideas for GameZone? Reach out directly!';
+
+      const list = document.createElement('div');
+      list.className = 'contact-modal-list';
+
+      function makeRow(label, text, href) {
+        const row = document.createElement('div');
+        row.className = 'contact-modal-row';
+        const left = document.createElement('div');
+        const lbl = document.createElement('div');
+        lbl.className = 'contact-card__label';
+        lbl.textContent = label;
+        const val = document.createElement('div');
+        if (href) {
+          const a = document.createElement('a');
+          a.href = href;
+          a.textContent = text;
+          if (href.startsWith('http')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
+          val.appendChild(a);
+        } else {
+          val.textContent = text;
+        }
+        left.appendChild(lbl);
+        left.appendChild(val);
+        row.appendChild(left);
+        return row;
+      }
+
+      list.appendChild(makeRow('Developer Name', DEV_INFO.name, null));
+      list.appendChild(makeRow('Mobile Number', DEV_INFO.phone, DEV_INFO.phoneHref));
+      list.appendChild(makeRow('Email Address', DEV_INFO.email, `mailto:${DEV_INFO.email}`));
+      list.appendChild(makeRow('GitHub Repository', 'princegoti13/GameZone', DEV_INFO.github));
+
+      const actions = document.createElement('div');
+      actions.className = 'modal__actions';
+      const emailBtn = document.createElement('a');
+      emailBtn.className = 'btn btn--primary';
+      emailBtn.href = `mailto:${DEV_INFO.email}`;
+      emailBtn.textContent = '✉️ Send Email';
+
+      const callBtn = document.createElement('a');
+      callBtn.className = 'btn btn--secondary';
+      callBtn.href = DEV_INFO.phoneHref;
+      callBtn.textContent = '📞 Call';
+
+      const closeBtn = document.createElement('button');
+      closeBtn.id = 'close-contact-dev-btn';
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn btn--secondary';
+      closeBtn.textContent = 'Close';
+
+      actions.appendChild(emailBtn);
+      actions.appendChild(callBtn);
+      actions.appendChild(closeBtn);
+
+      box.appendChild(icon);
+      box.appendChild(title);
+      box.appendChild(sub);
+      box.appendChild(list);
+      box.appendChild(actions);
+      modal.appendChild(box);
+      document.body.appendChild(modal);
+
+      closeBtn.addEventListener('click', () => closeModal('contact-dev-modal'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal('contact-dev-modal');
+      });
+    }
+
+    const triggers = document.querySelectorAll('#open-contact-dev-btn, .js-open-contact-dev');
+    triggers.forEach((t) => {
+      t.addEventListener('click', () => {
+        if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.click();
+        openModal('contact-dev-modal');
+      });
+    });
+  }
+
   function syncSelects() {
     enhancedSelectSyncers.forEach((fn) => fn());
   }
@@ -990,6 +1116,7 @@
     initStandardGameModals();
     initHomePage();
     initGamesPage();
+    initDeveloperContact();
     enhanceSelects(document);
     setTimeout(syncSelects, 0);
     hideLoader();
