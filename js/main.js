@@ -194,7 +194,7 @@
       toast.style.opacity = '0';
       toast.style.transition = 'opacity 0.25s ease';
       setTimeout(() => toast.remove(), 260);
-    }, 3600);
+    }, 5000);
   }
 
   function launchConfetti() {

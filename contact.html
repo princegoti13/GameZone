@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Separate Bug/Issue/Lag/Suggestion reporting with screenshot upload and dedicated Feedback form for GameZone." />
+  <meta name="description" content="Simple Bug/Issue reporting and 5-Star Feedback page for GameZone." />
   <meta name="gz-base" content="" />
   <title>Bug Report &amp; Feedback — GameZone</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
@@ -58,161 +58,85 @@
   <main id="contact-page" class="container page-enter">
     <div class="section__header">
       <div>
-        <h1 class="section__title"><span class="gradient-text">Bug Report &amp; Feedback Center</span></h1>
-        <p class="section__subtitle">Choose Bug / Issue / Lag / Suggestion (with screenshot upload) or Particular Feedback.</p>
+        <h1 class="section__title"><span class="gradient-text">Bug Report &amp; Feedback</span></h1>
+        <p class="section__subtitle">Report a bug/issue quickly or leave a 5-star review for GameZone.</p>
       </div>
       <a href="games.html" class="btn btn--secondary btn--sm">🎮 Back to Games</a>
     </div>
 
     <div class="support-layout">
       <section class="glass-card support-form-card" aria-labelledby="support-tabs-heading">
-        <h2 id="support-tabs-heading" class="visually-hidden" style="position:absolute;left:-9999px;">Choose Report or Feedback Form</h2>
+        <h2 id="support-tabs-heading" style="position:absolute;left:-9999px;">Choose Bug Report or Feedback Form</h2>
 
         <div class="support-tabs" role="tablist" aria-label="Choose form type">
           <button id="tab-bug-btn" type="button" class="support-tab is-active" role="tab" aria-selected="true" aria-controls="panel-bug">
-            🐞 Bug / Issue / Lag / Suggestion
+            🐞 Bug / Issue / Suggestion
           </button>
           <button id="tab-feedback-btn" type="button" class="support-tab" role="tab" aria-selected="false" aria-controls="panel-feedback">
-            💬 Feedback (Rating &amp; Review)
+            ⭐ Feedback
           </button>
         </div>
 
         <div id="support-alert" class="form-alert" role="status" aria-live="polite"></div>
 
-        <!-- Printed Submitted Message Receipt -->
+        <!-- Printed Submitted Message Receipt (Auto-hides after 5s) -->
         <div id="submitted-receipt" class="submitted-receipt anim-pop" aria-live="polite">
           <div class="submitted-receipt__head">
-            <span id="receipt-title" class="submitted-receipt__title">✅ Submitted Message</span>
+            <span id="receipt-title" class="submitted-receipt__title">✅ Submitted Successfully!</span>
             <span id="receipt-badge" class="badge badge--easy">Submitted</span>
           </div>
           <div id="receipt-details" class="submitted-receipt__details"></div>
-          <img id="receipt-photo" class="submitted-receipt__photo" alt="Attached bug screenshot" hidden />
         </div>
 
-        <!-- Panel 1: Bug / Issue / Lag / Suggestion -->
+        <!-- Panel 1: Bug / Issue (Only Name, Email, Message) -->
         <div id="panel-bug" class="support-panel" role="tabpanel" aria-labelledby="tab-bug-btn">
           <form
             id="bug-report-form"
             action="https://formsubmit.co/princegoti13@gmail.com"
             method="POST"
-            enctype="multipart/form-data"
             target="_blank"
             novalidate
           >
-            <input type="hidden" name="_subject" id="bug-hidden-subject" value="[GameZone Bug Report]" />
+            <input type="hidden" name="_subject" id="bug-hidden-subject" value="[GameZone Bug / Issue]" />
             <input type="hidden" name="_template" value="table" />
             <input type="hidden" name="_captcha" value="false" />
 
             <div class="support-form-grid">
-              <div class="form-field">
-                <label for="bug-type">Issue / Request Type</label>
-                <select id="bug-type" name="issue_type" class="form-control">
-                  <option value="Bug Report">🐞 Bug Report</option>
-                  <option value="Game Not Working">🎮 Game Issue / Not Working</option>
-                  <option value="Lag / Performance">⚡ Lag / Performance Issue</option>
-                  <option value="Update / Suggestion">✨ Update / Feature Suggestion</option>
-                  <option value="UI / Layout Issue">🎨 UI / Layout Issue</option>
-                </select>
-              </div>
-
-              <div class="form-field">
-                <label for="bug-game">Where Did It Happen? (Game / Page)</label>
-                <select id="bug-game" name="game_or_page" class="form-control">
-                  <option value="Website / General UI">🌐 Website / General UI</option>
-                  <option value="Home Page">🏠 Home Page</option>
-                  <option value="Games Selection Page">🎯 Games Selection Page</option>
-                  <option value="Scoreboard Page">🏆 Scoreboard Page</option>
-                  <option value="Settings Page">⚙️ Settings Page</option>
-                </select>
-              </div>
-
-              <div class="form-field form-field--full">
-                <label for="bug-location">Exact Place / Screen Where Bug Appears</label>
-                <input
-                  id="bug-location"
-                  name="bug_location"
-                  type="text"
-                  maxlength="120"
-                  class="form-control"
-                  placeholder="e.g. Car Racing > Lane 2 collision, Navbar on mobile, Bubble Shooter aim line..."
-                  required
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="bug-priority">Priority</label>
-                <select id="bug-priority" name="priority" class="form-control">
-                  <option value="Low">Low</option>
-                  <option value="Medium" selected>Medium</option>
-                  <option value="High">High</option>
-                  <option value="Critical">Critical (Unplayable)</option>
-                </select>
-              </div>
-
               <div class="form-field">
                 <label for="bug-name">Your Name</label>
                 <input id="bug-name" name="name" type="text" maxlength="40" class="form-control" placeholder="Enter your name" required />
               </div>
 
               <div class="form-field">
-                <label for="bug-email">Your Email (for reply)</label>
+                <label for="bug-email">Your Email</label>
                 <input id="bug-email" name="email" type="email" maxlength="80" class="form-control" placeholder="you@example.com" required />
               </div>
 
-              <div class="form-field">
-                <label for="bug-subject">Short Subject</label>
-                <input id="bug-subject" name="subject" type="text" maxlength="100" class="form-control" placeholder="Short summary of the bug or suggestion" required />
-              </div>
-
               <div class="form-field form-field--full">
-                <label for="bug-photo">Attach Screenshot / Photo (Optional, Max 5 MB)</label>
-                <div class="photo-upload-box">
-                  <input id="bug-photo" name="attachment" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control" />
-                  <div id="bug-photo-preview-wrap" class="photo-preview-wrap">
-                    <img id="bug-photo-preview" class="photo-preview-img" alt="Screenshot preview" />
-                    <div style="flex: 1; min-width: 0;">
-                      <div id="bug-photo-name" style="font-weight: 700; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
-                      <div id="bug-photo-size" style="font-size: 0.78rem; color: var(--text-secondary);"></div>
-                    </div>
-                    <button id="bug-photo-remove" type="button" class="btn btn--danger btn--sm">✕ Remove</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-field form-field--full">
-                <label for="bug-message">Detailed Description / Steps to Reproduce</label>
+                <label for="bug-message">Bug / Issue Message</label>
                 <textarea
                   id="bug-message"
                   name="message"
                   maxlength="1500"
                   class="form-control form-textarea"
-                  placeholder="Describe what went wrong, lag details, or your suggestion..."
+                  placeholder="Write where the bug happened, lag issue, or your suggestion..."
                   required
                 ></textarea>
                 <div class="form-helper">
-                  <span>Optional device &amp; screen info helps fix bugs faster.</span>
+                  <span>We will review and fix it as soon as possible.</span>
                   <span id="bug-char-count">0 / 1500</span>
                 </div>
               </div>
-
-              <div class="form-field form-field--full" style="flex-direction: row; align-items: center; gap: 10px;">
-                <input id="bug-include-diag" type="checkbox" checked style="width: 18px; height: 18px; accent-color: var(--neon-blue);" />
-                <label for="bug-include-diag" style="cursor: pointer; margin: 0;">
-                  Attach browser &amp; viewport diagnostics
-                </label>
-              </div>
-              <input type="hidden" id="bug-hidden-diag" name="diagnostics" value="" />
             </div>
 
             <div class="support-actions">
               <button id="bug-submit-btn" type="submit" class="btn btn--primary">🚀 Submit Bug / Issue</button>
               <button id="bug-mailto-btn" type="button" class="btn btn--secondary">✉️ Open Email App</button>
-              <button id="bug-copy-btn" type="button" class="btn btn--secondary">📋 Copy Report</button>
             </div>
           </form>
         </div>
 
-        <!-- Panel 2: Particular Feedback -->
+        <!-- Panel 2: Feedback (Only 5-Star Rating & Message) -->
         <div id="panel-feedback" class="support-panel" role="tabpanel" aria-labelledby="tab-feedback-btn" hidden>
           <form
             id="feedback-form"
@@ -221,14 +145,14 @@
             target="_blank"
             novalidate
           >
-            <input type="hidden" name="_subject" id="fb-hidden-subject" value="[GameZone User Feedback]" />
+            <input type="hidden" name="_subject" id="fb-hidden-subject" value="[GameZone 5-Star Feedback]" />
             <input type="hidden" name="_template" value="table" />
             <input type="hidden" name="_captcha" value="false" />
             <input type="hidden" name="rating" id="fb-rating-input" value="5" />
 
             <div class="support-form-grid">
               <div class="form-field form-field--full">
-                <label>Rate Your GameZone Experience</label>
+                <label>Rate GameZone (1 to 5 Stars)</label>
                 <div id="fb-star-group" class="star-rating" role="group" aria-label="Star rating">
                   <button type="button" class="star-btn is-active" data-star="1" aria-label="1 Star">⭐</button>
                   <button type="button" class="star-btn is-active" data-star="2" aria-label="2 Stars">⭐</button>
@@ -239,42 +163,25 @@
                 </div>
               </div>
 
-              <div class="form-field">
-                <label for="fb-fav-game">Favorite / Reviewed Game</label>
-                <select id="fb-fav-game" name="favorite_game" class="form-control">
-                  <option value="Overall GameZone Website">🌐 Overall GameZone Website</option>
-                </select>
-              </div>
-
-              <div class="form-field">
-                <label for="fb-name">Your Name</label>
-                <input id="fb-name" name="name" type="text" maxlength="40" class="form-control" placeholder="Enter your name" required />
-              </div>
-
               <div class="form-field form-field--full">
-                <label for="fb-email">Your Email (for reply)</label>
-                <input id="fb-email" name="email" type="email" maxlength="80" class="form-control" placeholder="you@example.com" required />
-              </div>
-
-              <div class="form-field form-field--full">
-                <label for="fb-message">Your Feedback</label>
+                <label for="fb-message">Feedback Message</label>
                 <textarea
                   id="fb-message"
                   name="message"
                   maxlength="1200"
                   class="form-control form-textarea"
-                  placeholder="Share what you liked or how we can make GameZone even better..."
+                  placeholder="Share your feedback about GameZone..."
                   required
                 ></textarea>
                 <div class="form-helper">
-                  <span>Thank you for sharing your honest review!</span>
+                  <span>Thank you for rating GameZone!</span>
                   <span id="fb-char-count">0 / 1200</span>
                 </div>
               </div>
             </div>
 
             <div class="support-actions">
-              <button id="fb-submit-btn" type="submit" class="btn btn--primary">💬 Submit Feedback</button>
+              <button id="fb-submit-btn" type="submit" class="btn btn--primary">⭐ Submit Feedback</button>
               <button id="fb-mailto-btn" type="button" class="btn btn--secondary">✉️ Open Email App</button>
             </div>
           </form>
@@ -308,7 +215,7 @@
 
         <div class="glass-card" style="padding: 22px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h2 style="font-size: 1.15rem;">Your Sent Reports &amp; Feedback</h2>
+            <h2 style="font-size: 1.15rem;">Sent History</h2>
             <button id="fb-clear-tickets" type="button" class="btn btn--secondary btn--sm">Clear</button>
           </div>
           <div id="fb-ticket-list" class="ticket-list"></div>

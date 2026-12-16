@@ -1,8 +1,6 @@
 /**
- * GameZone — Dedicated Bug/Issue/Lag/Suggestion Form + Separate Feedback Form
- * Supports screenshot photo attachment, exact bug location, star rating,
- * printed confirmation receipt, FormData real-time relay (with file:// safe fallback),
- * and local ticket history.
+ * GameZone — Simplified Bug Form (Name, Email, Message) & Feedback Form (5-Star Rating, Message)
+ * Auto-hides all success/error/receipt messages after 5 seconds.
  */
 (function (global) {
   'use strict';
@@ -10,7 +8,8 @@
   const DEV_EMAIL = 'princegoti13@gmail.com';
   const FORMSUBMIT_AJAX = `https://formsubmit.co/ajax/${DEV_EMAIL}`;
   const TICKETS_STORAGE_KEY = 'gamezone_feedback_history_v1';
-  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const AUTO_HIDE_MS = 5000;
+
   const RATING_LABELS = {
     1: '1 / 5 • Poor',
     2: '2 / 5 • Fair',
@@ -26,18 +25,14 @@
   }
 
   function validateBugPayload(p) {
-    if (!p.location || p.location.length < 2) return 'Please specify the exact place/screen where the bug or suggestion applies.';
     if (!p.name) return 'Please enter your name.';
-    if (!isValidEmail(p.email)) return 'Please enter a valid email address so we can reply.';
-    if (!p.subject || p.subject.length < 3) return 'Please enter a brief subject (at least 3 characters).';
-    if (!p.message || p.message.length < 6) return 'Please enter a description (at least 6 characters).';
+    if (!isValidEmail(p.email)) return 'Please enter a valid email address.';
+    if (!p.message || p.message.length < 4) return 'Please enter your bug or issue message.';
     return null;
   }
 
   function validateFeedbackPayload(p) {
-    if (!p.name) return 'Please enter your name.';
-    if (!isValidEmail(p.email)) return 'Please enter a valid email address.';
-    if (!p.message || p.message.length < 4) return 'Please share your feedback message.';
+    if (!p.message || p.message.length < 3) return 'Please write a short feedback message.';
     return null;
   }
 
@@ -61,32 +56,8 @@
     }
   }
 
-  function buildDiagnostics() {
-    const Storage = global.GameZone && global.GameZone.Storage;
-    const data = Storage ? Storage.getAll() : null;
-    const width = global.innerWidth || 0;
-    const height = global.innerHeight || 0;
-    const ua = (global.navigator && global.navigator.userAgent) || 'Unknown';
-    const theme = data ? data.settings.theme : 'dark';
-    const totalPlayed = data ? data.stats.totalPlayed : 0;
-    return `Viewport: ${width}x${height} | Theme: ${theme} | Games Played: ${totalPlayed} | UA: ${ua}`;
-  }
-
-  function buildMailtoHref({ type, game, location, priority, name, email, subject, message, diagnostics }) {
-    const fullSub = `[GameZone ${type}${priority ? ` - ${priority}` : ''}] ${subject || game}`;
-    const bodyLines = [
-      `Type: ${type}`,
-      `Game / Page: ${game}`,
-      location ? `Exact Location: ${location}` : null,
-      priority ? `Priority: ${priority}` : null,
-      `From: ${name} (${email})`,
-      '',
-      message
-    ].filter((l) => l !== null);
-    if (diagnostics) {
-      bodyLines.push('', '--- Diagnostics ---', diagnostics);
-    }
-    return `mailto:${DEV_EMAIL}?subject=${encodeURIComponent(fullSub)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+  function buildMailtoHref({ subject, body }) {
+    return `mailto:${DEV_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -98,50 +69,28 @@
     const Audio = global.GameZone.Audio;
     const UI = global.GameZone.UI;
 
-    // Tabs
     const tabBugBtn = document.getElementById('tab-bug-btn');
     const tabFeedbackBtn = document.getElementById('tab-feedback-btn');
     const panelBug = document.getElementById('panel-bug');
     const panelFeedback = document.getElementById('panel-feedback');
 
-    // Alert & Printed Receipt
     const alertBox = document.getElementById('support-alert');
     const receiptBox = document.getElementById('submitted-receipt');
     const receiptTitle = document.getElementById('receipt-title');
     const receiptBadge = document.getElementById('receipt-badge');
     const receiptDetails = document.getElementById('receipt-details');
-    const receiptPhoto = document.getElementById('receipt-photo');
 
-    // Bug form controls
-    const bugType = document.getElementById('bug-type');
-    const bugGame = document.getElementById('bug-game');
-    const bugLocation = document.getElementById('bug-location');
-    const bugPriority = document.getElementById('bug-priority');
     const bugName = document.getElementById('bug-name');
     const bugEmail = document.getElementById('bug-email');
-    const bugSubject = document.getElementById('bug-subject');
-    const bugPhoto = document.getElementById('bug-photo');
-    const bugPhotoWrap = document.getElementById('bug-photo-preview-wrap');
-    const bugPhotoPreview = document.getElementById('bug-photo-preview');
-    const bugPhotoName = document.getElementById('bug-photo-name');
-    const bugPhotoSize = document.getElementById('bug-photo-size');
-    const bugPhotoRemove = document.getElementById('bug-photo-remove');
     const bugMessage = document.getElementById('bug-message');
     const bugCharCount = document.getElementById('bug-char-count');
-    const bugIncludeDiag = document.getElementById('bug-include-diag');
     const bugHiddenSubject = document.getElementById('bug-hidden-subject');
-    const bugHiddenDiag = document.getElementById('bug-hidden-diag');
     const bugSubmitBtn = document.getElementById('bug-submit-btn');
     const bugMailtoBtn = document.getElementById('bug-mailto-btn');
-    const bugCopyBtn = document.getElementById('bug-copy-btn');
 
-    // Feedback form controls
     const starBtns = Array.from(document.querySelectorAll('#fb-star-group .star-btn'));
     const fbRatingInput = document.getElementById('fb-rating-input');
     const fbRatingLabel = document.getElementById('fb-rating-label');
-    const fbFavGame = document.getElementById('fb-fav-game');
-    const fbName = document.getElementById('fb-name');
-    const fbEmail = document.getElementById('fb-email');
     const fbMessage = document.getElementById('fb-message');
     const fbCharCount = document.getElementById('fb-char-count');
     const fbHiddenSubject = document.getElementById('fb-hidden-subject');
@@ -151,38 +100,63 @@
     const ticketListEl = document.getElementById('fb-ticket-list');
     const clearBtn = document.getElementById('fb-clear-tickets');
 
-    let selectedPhotoDataUrl = '';
     let selectedRating = 5;
+    let alertHideTimer = null;
+    let receiptHideTimer = null;
 
-    // Populate all 15 games into both selects
-    Storage.CATALOG.forEach((g) => {
-      const optBug = document.createElement('option');
-      optBug.value = g.title;
-      optBug.textContent = `${g.title} (${g.category})`;
-      bugGame.appendChild(optBug);
-
-      const optFb = document.createElement('option');
-      optFb.value = g.title;
-      optFb.textContent = `${g.title} (${g.category})`;
-      fbFavGame.appendChild(optFb);
-    });
-    if (UI && typeof UI.syncSelects === 'function') UI.syncSelects();
-
-    // Pre-fill player name
     const settings = Storage.getSettings();
     if (settings.playerName && settings.playerName !== 'Player 1') {
       bugName.value = settings.playerName;
-      fbName.value = settings.playerName;
-    }
-
-    function showAlert(msg, isError = false) {
-      alertBox.textContent = msg;
-      alertBox.className = `form-alert is-visible ${isError ? 'form-alert--error' : 'form-alert--success'}`;
     }
 
     function hideAlert() {
+      if (alertHideTimer !== null) {
+        clearTimeout(alertHideTimer);
+        alertHideTimer = null;
+      }
       alertBox.className = 'form-alert';
       alertBox.textContent = '';
+    }
+
+    function showAlert(msg, isError = false) {
+      if (alertHideTimer !== null) {
+        clearTimeout(alertHideTimer);
+      }
+      alertBox.textContent = msg;
+      alertBox.className = `form-alert is-visible ${isError ? 'form-alert--error' : 'form-alert--success'}`;
+      alertHideTimer = setTimeout(hideAlert, AUTO_HIDE_MS);
+    }
+
+    function hideReceipt() {
+      if (receiptHideTimer !== null) {
+        clearTimeout(receiptHideTimer);
+        receiptHideTimer = null;
+      }
+      receiptBox.classList.remove('is-visible');
+    }
+
+    function printSubmittedReceipt(summary) {
+      if (receiptHideTimer !== null) {
+        clearTimeout(receiptHideTimer);
+      }
+      receiptTitle.textContent = `✅ ${summary.kind} Submitted!`;
+      receiptBadge.textContent = summary.status;
+      receiptDetails.innerHTML = '';
+
+      summary.fields.forEach(([k, v]) => {
+        if (!v) return;
+        const row = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = `${k}: `;
+        const span = document.createElement('span');
+        span.textContent = v;
+        row.appendChild(strong);
+        row.appendChild(span);
+        receiptDetails.appendChild(row);
+      });
+
+      receiptBox.classList.add('is-visible');
+      receiptHideTimer = setTimeout(hideReceipt, AUTO_HIDE_MS);
     }
 
     function switchTab(target) {
@@ -200,7 +174,6 @@
     tabBugBtn.addEventListener('click', () => switchTab('bug'));
     tabFeedbackBtn.addEventListener('click', () => switchTab('feedback'));
 
-    // Star rating
     function setRating(stars) {
       selectedRating = stars;
       fbRatingInput.value = String(stars);
@@ -218,52 +191,6 @@
       });
     });
 
-    // Photo Attachment Handling + Preview
-    function clearPhoto() {
-      selectedPhotoDataUrl = '';
-      bugPhoto.value = '';
-      bugPhotoPreview.removeAttribute('src');
-      bugPhotoName.textContent = '';
-      bugPhotoSize.textContent = '';
-      bugPhotoWrap.classList.remove('is-visible');
-    }
-
-    bugPhoto.addEventListener('change', () => {
-      const file = bugPhoto.files && bugPhoto.files[0];
-      if (!file) {
-        clearPhoto();
-        return;
-      }
-      if (!file.type.startsWith('image/')) {
-        showAlert('Please select a valid image file (PNG, JPG, WebP, or GIF).', true);
-        clearPhoto();
-        return;
-      }
-      if (file.size > MAX_IMAGE_BYTES) {
-        showAlert('Image size must be 5 MB or smaller.', true);
-        clearPhoto();
-        return;
-      }
-      hideAlert();
-      bugPhotoName.textContent = file.name;
-      bugPhotoSize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
-      bugPhotoWrap.classList.add('is-visible');
-
-      if (typeof global.FileReader === 'function') {
-        const reader = new global.FileReader();
-        reader.onload = () => {
-          selectedPhotoDataUrl = String(reader.result || '');
-          bugPhotoPreview.src = selectedPhotoDataUrl;
-        };
-        reader.readAsDataURL(file);
-      }
-    });
-
-    bugPhotoRemove.addEventListener('click', () => {
-      clearPhoto();
-      if (Audio) Audio.click();
-    });
-
     bugMessage.addEventListener('input', () => {
       bugCharCount.textContent = `${bugMessage.value.length} / 1500`;
     });
@@ -271,37 +198,6 @@
     fbMessage.addEventListener('input', () => {
       fbCharCount.textContent = `${fbMessage.value.length} / 1200`;
     });
-
-    function printSubmittedReceipt(summary) {
-      receiptTitle.textContent = `✅ ${summary.kind} Submitted!`;
-      receiptBadge.textContent = summary.status;
-      receiptDetails.innerHTML = '';
-
-      summary.fields.forEach(([k, v]) => {
-        if (!v) return;
-        const row = document.createElement('div');
-        const strong = document.createElement('strong');
-        strong.textContent = `${k}: `;
-        const span = document.createElement('span');
-        span.textContent = v;
-        row.appendChild(strong);
-        row.appendChild(span);
-        receiptDetails.appendChild(row);
-      });
-
-      if (summary.photoDataUrl) {
-        receiptPhoto.src = summary.photoDataUrl;
-        receiptPhoto.hidden = false;
-      } else {
-        receiptPhoto.removeAttribute('src');
-        receiptPhoto.hidden = true;
-      }
-
-      receiptBox.classList.add('is-visible');
-      if (receiptBox.scrollIntoView) {
-        receiptBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }
 
     function renderTickets() {
       const list = loadTickets();
@@ -321,7 +217,7 @@
         const top = document.createElement('div');
         top.className = 'ticket-item__top';
         const subj = document.createElement('span');
-        subj.textContent = t.subject;
+        subj.textContent = t.summary;
         const badge = document.createElement('span');
         badge.className = 'badge';
         badge.textContent = t.status;
@@ -330,7 +226,7 @@
 
         const meta = document.createElement('div');
         meta.className = 'ticket-item__meta';
-        meta.textContent = `${t.type} • ${t.game}${t.photoName ? ' • 📷 ' + t.photoName : ''} • ${new Date(t.timestamp).toLocaleString()}`;
+        meta.textContent = `${t.type} • ${new Date(t.timestamp).toLocaleString()}`;
 
         item.appendChild(top);
         item.appendChild(meta);
@@ -345,46 +241,20 @@
       renderTickets();
     }
 
-    function collectBugData() {
-      return {
-        type: bugType.value,
-        game: bugGame.value,
-        location: String(bugLocation.value || '').replace(/[<>]/g, '').trim(),
-        priority: bugPriority.value,
-        name: String(bugName.value || '').replace(/[<>]/g, '').trim(),
-        email: String(bugEmail.value || '').trim(),
-        subject: String(bugSubject.value || '').replace(/[<>]/g, '').trim(),
-        message: String(bugMessage.value || '').trim(),
-        diagnostics: bugIncludeDiag.checked ? buildDiagnostics() : '',
-        photoFile: bugPhoto.files && bugPhoto.files[0] ? bugPhoto.files[0] : null,
-        photoDataUrl: selectedPhotoDataUrl
-      };
-    }
-
-    function collectFeedbackData() {
-      return {
-        rating: selectedRating,
-        game: fbFavGame.value,
-        name: String(fbName.value || '').replace(/[<>]/g, '').trim(),
-        email: String(fbEmail.value || '').trim(),
-        message: String(fbMessage.value || '').trim()
-      };
-    }
-
-    async function sendViaFormDataOrNative(formEl, formData) {
+    async function sendFormPayload(formEl, jsonBody) {
       const protocol = global.location && global.location.protocol;
-      // On file:// browsers block external fetch CORS; native form POST sends multipart + photo without CORS error
-      if (protocol === 'file:' || typeof global.fetch !== 'function' || typeof global.FormData !== 'function') {
-        if (typeof formEl.submit === 'function') {
-          formEl.submit();
-        }
+      if (protocol === 'file:' || typeof global.fetch !== 'function') {
+        if (typeof formEl.submit === 'function') formEl.submit();
         return { mode: 'native', activationNeeded: false };
       }
 
       const res = await global.fetch(FORMSUBMIT_AJAX, {
         method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify(jsonBody)
       });
       const result = await res.json().catch(() => ({}));
       const msgLower = String(result.message || '').toLowerCase();
@@ -392,7 +262,6 @@
         return { mode: 'activation', activationNeeded: true };
       }
       if (!res.ok || result.success === 'false' || result.success === false) {
-        // Fallback to native multipart POST so photo attachments always go through
         if (typeof formEl.submit === 'function') {
           formEl.submit();
           return { mode: 'native', activationNeeded: false };
@@ -402,12 +271,16 @@
       return { mode: 'ajax', activationNeeded: false };
     }
 
-    // Bug / Issue / Lag / Suggestion Submit
+    // Bug / Issue Submit (Name, Email, Message)
     bugForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       hideAlert();
 
-      const p = collectBugData();
+      const p = {
+        name: String(bugName.value || '').replace(/[<>]/g, '').trim(),
+        email: String(bugEmail.value || '').trim(),
+        message: String(bugMessage.value || '').trim()
+      };
       const err = validateBugPayload(p);
       if (err) {
         if (Audio) Audio.miss();
@@ -415,101 +288,83 @@
         return;
       }
 
-      bugHiddenSubject.value = `[GameZone ${p.type} - ${p.priority}] ${p.subject}`;
-      bugHiddenDiag.value = p.diagnostics || 'Not attached';
-
+      bugHiddenSubject.value = `[GameZone Bug / Issue] From ${p.name}`;
       bugSubmitBtn.disabled = true;
       bugSubmitBtn.textContent = '⏳ Submitting...';
 
       try {
-        let sendResult = { mode: 'saved', activationNeeded: false };
-        if (typeof global.FormData === 'function') {
-          const fd = new global.FormData(bugForm);
-          fd.set('_replyto', p.email);
-          sendResult = await sendViaFormDataOrNative(bugForm, fd);
-        } else if (typeof bugForm.submit === 'function') {
-          bugForm.submit();
-          sendResult = { mode: 'native', activationNeeded: false };
-        }
+        const sendRes = await sendFormPayload(bugForm, {
+          _subject: bugHiddenSubject.value,
+          _replyto: p.email,
+          _template: 'table',
+          name: p.name,
+          email: p.email,
+          message: p.message
+        });
 
         if (Audio) Audio.win();
-        const statusText = sendResult.activationNeeded
+        const statusText = sendRes.activationNeeded
           ? 'Activation Sent'
-          : sendResult.mode === 'ajax'
+          : sendRes.mode === 'ajax'
             ? 'Sent Live'
             : 'Submitted';
 
         recordTicket({
-          type: p.type,
-          game: p.game,
-          subject: p.subject,
-          photoName: p.photoFile ? p.photoFile.name : '',
+          type: 'Bug / Issue',
+          summary: p.message.slice(0, 48),
           status: statusText
         });
 
         printSubmittedReceipt({
-          kind: p.type,
+          kind: 'Bug / Issue Report',
           status: statusText,
-          photoDataUrl: p.photoDataUrl,
           fields: [
-            ['Submitted By', `${p.name} (${p.email})`],
-            ['Game / Page', p.game],
-            ['Exact Location', p.location],
-            ['Priority', p.priority],
-            ['Subject', p.subject],
-            ['Description', p.message],
-            ['Attachment', p.photoFile ? `${p.photoFile.name} (${(p.photoFile.size / 1024).toFixed(1)} KB)` : 'None']
+            ['Name', p.name],
+            ['Email', p.email],
+            ['Message', p.message]
           ]
         });
 
-        if (sendResult.activationNeeded) {
-          showAlert(
-            `One-time FormSubmit activation link sent to ${DEV_EMAIL}. Click "Activate Form" in your Gmail once, then future reports deliver automatically!`,
-            false
-          );
-        } else {
-          showAlert(`Your ${p.type} has been submitted! Receipt printed below.`, false);
-        }
-
-        if (UI && UI.showToast) UI.showToast('Report Submitted!', 'Your report was recorded and printed on screen.', '✅');
-        bugLocation.value = '';
-        bugSubject.value = '';
+        showAlert(
+          sendRes.activationNeeded
+            ? `One-time FormSubmit activation sent to ${DEV_EMAIL}. Confirm once in Gmail!`
+            : 'Bug / Issue submitted successfully!',
+          false
+        );
+        if (UI && UI.showToast) UI.showToast('Submitted!', 'Bug / Issue report sent.', '✅');
         bugMessage.value = '';
         bugCharCount.textContent = '0 / 1500';
-        clearPhoto();
       } catch (_err) {
         recordTicket({
-          type: p.type,
-          game: p.game,
-          subject: p.subject,
-          photoName: p.photoFile ? p.photoFile.name : '',
+          type: 'Bug / Issue',
+          summary: p.message.slice(0, 48),
           status: 'Saved Locally'
         });
         printSubmittedReceipt({
-          kind: p.type,
-          status: 'Saved Locally (Offline)',
-          photoDataUrl: p.photoDataUrl,
+          kind: 'Bug / Issue Report',
+          status: 'Saved Locally',
           fields: [
-            ['Submitted By', `${p.name} (${p.email})`],
-            ['Game / Page', p.game],
-            ['Exact Location', p.location],
-            ['Subject', p.subject],
-            ['Description', p.message]
+            ['Name', p.name],
+            ['Email', p.email],
+            ['Message', p.message]
           ]
         });
-        showAlert(`Saved locally! You appear offline — click "Open Email App" to send manually to ${DEV_EMAIL}.`, false);
+        showAlert('Saved locally! Use "Open Email App" if you are offline.', false);
       } finally {
         bugSubmitBtn.disabled = false;
         bugSubmitBtn.textContent = '🚀 Submit Bug / Issue';
       }
     });
 
-    // Dedicated Feedback Submit
+    // Feedback Submit (5-Star Rating + Message)
     feedbackForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       hideAlert();
 
-      const p = collectFeedbackData();
+      const p = {
+        rating: selectedRating,
+        message: String(fbMessage.value || '').trim()
+      };
       const err = validateFeedbackPayload(p);
       if (err) {
         if (Audio) Audio.miss();
@@ -517,123 +372,90 @@
         return;
       }
 
-      fbHiddenSubject.value = `[GameZone Feedback - ${p.rating}/5 Stars] ${p.game}`;
+      fbHiddenSubject.value = `[GameZone Feedback] ${p.rating}/5 Stars`;
       fbSubmitBtn.disabled = true;
       fbSubmitBtn.textContent = '⏳ Submitting...';
 
       try {
-        let sendResult = { mode: 'saved', activationNeeded: false };
-        if (typeof global.FormData === 'function') {
-          const fd = new global.FormData(feedbackForm);
-          fd.set('_replyto', p.email);
-          sendResult = await sendViaFormDataOrNative(feedbackForm, fd);
-        } else if (typeof feedbackForm.submit === 'function') {
-          feedbackForm.submit();
-          sendResult = { mode: 'native', activationNeeded: false };
-        }
+        const sendRes = await sendFormPayload(feedbackForm, {
+          _subject: fbHiddenSubject.value,
+          _template: 'table',
+          rating: `${p.rating} / 5 Stars`,
+          message: p.message
+        });
 
         if (Audio) Audio.win();
-        const statusText = sendResult.activationNeeded
+        const statusText = sendRes.activationNeeded
           ? 'Activation Sent'
-          : sendResult.mode === 'ajax'
+          : sendRes.mode === 'ajax'
             ? 'Sent Live'
             : 'Submitted';
 
         recordTicket({
           type: `Feedback (${p.rating}⭐)`,
-          game: p.game,
-          subject: `${p.rating}/5 Stars — ${p.game}`,
+          summary: p.message.slice(0, 48),
           status: statusText
         });
 
         printSubmittedReceipt({
-          kind: 'User Feedback',
+          kind: 'Feedback',
           status: statusText,
           fields: [
-            ['Submitted By', `${p.name} (${p.email})`],
             ['Rating', `${'⭐'.repeat(p.rating)} (${p.rating}/5)`],
-            ['Game Reviewed', p.game],
-            ['Feedback Message', p.message]
+            ['Message', p.message]
           ]
         });
 
-        showAlert('Thank you! Your feedback has been submitted and printed below.', false);
-        if (UI && UI.showToast) UI.showToast('Feedback Submitted!', 'Thank you for rating GameZone!', '💬');
+        showAlert('Thank you! Feedback submitted successfully!', false);
+        if (UI && UI.showToast) UI.showToast('Submitted!', 'Thank you for your feedback!', '⭐');
         fbMessage.value = '';
         fbCharCount.textContent = '0 / 1200';
       } catch (_err) {
         recordTicket({
           type: `Feedback (${p.rating}⭐)`,
-          game: p.game,
-          subject: `${p.rating}/5 Stars — ${p.game}`,
+          summary: p.message.slice(0, 48),
           status: 'Saved Locally'
         });
         printSubmittedReceipt({
-          kind: 'User Feedback',
-          status: 'Saved Locally (Offline)',
+          kind: 'Feedback',
+          status: 'Saved Locally',
           fields: [
-            ['Submitted By', `${p.name} (${p.email})`],
             ['Rating', `${p.rating}/5`],
-            ['Game Reviewed', p.game],
-            ['Feedback Message', p.message]
+            ['Message', p.message]
           ]
         });
-        showAlert('Feedback saved locally! Click "Open Email App" if offline.', false);
+        showAlert('Feedback saved locally! Use "Open Email App" if offline.', false);
       } finally {
         fbSubmitBtn.disabled = false;
-        fbSubmitBtn.textContent = '💬 Submit Feedback';
+        fbSubmitBtn.textContent = '⭐ Submit Feedback';
       }
     });
 
     bugMailtoBtn.addEventListener('click', () => {
-      const p = collectBugData();
-      if (Audio) Audio.click();
-      global.location.href = buildMailtoHref(p);
-    });
-
-    fbMailtoBtn.addEventListener('click', () => {
-      const p = collectFeedbackData();
       if (Audio) Audio.click();
       global.location.href = buildMailtoHref({
-        type: `Feedback (${p.rating}/5 Stars)`,
-        game: p.game,
-        name: p.name,
-        email: p.email,
-        subject: `${p.rating}/5 Stars Review`,
-        message: p.message
+        subject: `[GameZone Bug / Issue] From ${bugName.value.trim() || 'Player'}`,
+        body: `Name: ${bugName.value.trim()}\nEmail: ${bugEmail.value.trim()}\n\n${bugMessage.value.trim()}`
       });
     });
 
-    bugCopyBtn.addEventListener('click', async () => {
-      const p = collectBugData();
-      const text = [
-        `To: ${DEV_EMAIL}`,
-        `Type: ${p.type} | Game: ${p.game} | Priority: ${p.priority}`,
-        `Bug Location: ${p.location}`,
-        `From: ${p.name} <${p.email}>`,
-        `Subject: ${p.subject}`,
-        '',
-        p.message,
-        p.diagnostics ? `\n${p.diagnostics}` : ''
-      ].join('\n');
-
-      try {
-        if (global.navigator && global.navigator.clipboard) {
-          await global.navigator.clipboard.writeText(text);
-          if (Audio) Audio.click();
-          showAlert('Bug report copied to clipboard!', false);
-          return;
-        }
-      } catch (_err) {
-        // Fallback below
-      }
-      showAlert('Clipboard access unavailable — use "Open Email App" instead.', true);
+    fbMailtoBtn.addEventListener('click', () => {
+      if (Audio) Audio.click();
+      global.location.href = buildMailtoHref({
+        subject: `[GameZone Feedback] ${selectedRating}/5 Stars`,
+        body: `Rating: ${selectedRating}/5 Stars\n\n${fbMessage.value.trim()}`
+      });
     });
 
     clearBtn.addEventListener('click', () => {
       if (Audio) Audio.click();
       saveTickets([]);
       renderTickets();
+    });
+
+    global.addEventListener('pagehide', () => {
+      if (alertHideTimer !== null) clearTimeout(alertHideTimer);
+      if (receiptHideTimer !== null) clearTimeout(receiptHideTimer);
     });
 
     renderTickets();
@@ -644,6 +466,7 @@
     isValidEmail,
     validateBugPayload,
     validateFeedbackPayload,
-    buildMailtoHref
+    buildMailtoHref,
+    AUTO_HIDE_MS
   };
 })(window);
