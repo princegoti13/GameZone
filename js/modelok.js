@@ -537,18 +537,15 @@
       renderCards();
       renderFeedbackCards();
 
+      let playersSource = 'local';
+      let feedbackSource = 'local';
       const tasks = [];
       if (typeof Storage.fetchAllPlayersWithCloud === 'function') {
         tasks.push(
           Storage.fetchAllPlayersWithCloud().then((res) => {
             if (isUnlocked && res && Array.isArray(res.players)) {
               allPlayers = res.players;
-              if (syncBadge) {
-                syncBadge.textContent = res.source === 'cloud' ? '☁️ Cloud + Local Sync' : '💾 Local Storage';
-              }
-              if (cloudBanner && res.source === 'cloud') {
-                cloudBanner.hidden = true;
-              }
+              playersSource = res.source || 'local';
               renderCards();
             }
           })
@@ -559,12 +556,22 @@
           Storage.fetchAllFeedbackWithCloud().then((res) => {
             if (isUnlocked && res && Array.isArray(res.items)) {
               allFeedback = res.items;
+              feedbackSource = res.source || 'local';
               renderFeedbackCards();
             }
           })
         );
       }
       await Promise.all(tasks);
+      if (isUnlocked) {
+        const isCloud = playersSource === 'cloud' || feedbackSource === 'cloud';
+        if (syncBadge) {
+          syncBadge.textContent = isCloud ? '☁️ Cloud + Local Sync' : '💾 Local Storage';
+        }
+        if (cloudBanner && isCloud) {
+          cloudBanner.hidden = true;
+        }
+      }
     }
 
     function lockDashboard() {

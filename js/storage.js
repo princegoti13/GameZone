@@ -1492,6 +1492,9 @@
         source: 'cloud'
       };
     },
+    syncFeedbackNow(entry) {
+      return syncFeedbackToCloud(entry);
+    },
     recordSupportReport(report) {
       const data = loadData();
       const now = Date.now();
