@@ -108,65 +108,87 @@
     }
   }
 
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
   function initFullscreenButton() {
     const fsBtn = document.getElementById('game-fullscreen-btn');
     const shell = document.getElementById('game-shell');
+    if (shell && document.body) {
+      document.body.classList.add('is-game-page');
+    }
     if (!fsBtn || !shell) return;
 
-    function updateLabel(active) {
+    function updateState(active) {
+      shell.classList.toggle('is-fullscreen', Boolean(active));
+      if (document.body) {
+        document.body.classList.toggle('has-game-fullscreen', Boolean(active));
+      }
       fsBtn.textContent = active ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
     }
 
     fsBtn.addEventListener('click', async () => {
       global.GameZone.Audio.click();
       const doc = document;
-      if (doc.fullscreenElement) {
+      const fsEl = getFullscreenElement();
+      if (fsEl) {
         try {
-          await doc.exitFullscreen();
+          if (doc.exitFullscreen) {
+            await doc.exitFullscreen();
+          } else if (doc.webkitExitFullscreen) {
+            doc.webkitExitFullscreen();
+          }
         } catch (_err) {
           shell.classList.remove('is-pseudo-fullscreen');
         }
-        updateLabel(false);
+        shell.classList.remove('is-pseudo-fullscreen');
+        updateState(false);
         return;
       }
 
       if (shell.classList.contains('is-pseudo-fullscreen')) {
         shell.classList.remove('is-pseudo-fullscreen');
-        updateLabel(false);
+        updateState(false);
         return;
       }
 
-      if (shell.requestFullscreen) {
+      const reqFn = shell.requestFullscreen || shell.webkitRequestFullscreen;
+      if (reqFn) {
         try {
-          await shell.requestFullscreen();
-          updateLabel(true);
+          await reqFn.call(shell);
+          updateState(true);
           return;
         } catch (_err) {
           // Fall back to CSS pseudo-fullscreen if blocked/unsupported
         }
       }
       shell.classList.add('is-pseudo-fullscreen');
-      updateLabel(true);
+      updateState(true);
     });
 
-    document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement) {
+    const onFsChange = () => {
+      const active = Boolean(getFullscreenElement()) || shell.classList.contains('is-pseudo-fullscreen');
+      if (!getFullscreenElement()) {
         shell.classList.remove('is-pseudo-fullscreen');
-        updateLabel(false);
-      } else {
-        updateLabel(true);
       }
-    });
+      updateState(active);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
   }
 
   function showToast(title, message, icon = '✨') {
+    const fsHost = getFullscreenElement() || document.body;
     let container = document.getElementById('toast-container');
     if (!container) {
       container = document.createElement('div');
       container.id = 'toast-container';
       container.className = 'toast-container';
       container.setAttribute('aria-live', 'polite');
-      document.body.appendChild(container);
+      fsHost.appendChild(container);
+    } else if (fsHost && typeof fsHost.contains === 'function' && !fsHost.contains(container)) {
+      fsHost.appendChild(container);
     }
 
     const toast = document.createElement('div');
@@ -208,7 +230,7 @@
     canvas.className = 'confetti-canvas';
     canvas.width = global.innerWidth;
     canvas.height = global.innerHeight;
-    document.body.appendChild(canvas);
+    (getFullscreenElement() || document.body).appendChild(canvas);
 
     const ctx = canvas.getContext('2d');
     if (!ctx) {
@@ -258,7 +280,12 @@
 
   function openModal(modalId) {
     const el = document.getElementById(modalId);
-    if (el) el.classList.add('is-open');
+    if (!el) return;
+    const fsEl = getFullscreenElement();
+    if (fsEl && typeof fsEl.contains === 'function' && !fsEl.contains(el)) {
+      fsEl.appendChild(el);
+    }
+    el.classList.add('is-open');
   }
 
   function closeModal(modalId) {
