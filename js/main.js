@@ -115,21 +115,35 @@
   function initFullscreenButton() {
     const fsBtn = document.getElementById('game-fullscreen-btn');
     const shell = document.getElementById('game-shell');
+    const stage = (shell && typeof shell.querySelector === 'function' ? shell.querySelector('.game-stage') : null) ||
+      document.querySelector('.game-stage') ||
+      shell;
     if (shell && document.body) {
       document.body.classList.add('is-game-page');
     }
-    if (!fsBtn || !shell) return;
+    if (!fsBtn || !stage) return;
+
+    let exitFsBtn = stage.querySelector ? stage.querySelector('#stage-exit-fs-btn') : null;
+    if (!exitFsBtn && typeof document.createElement === 'function') {
+      exitFsBtn = document.createElement('button');
+      exitFsBtn.id = 'stage-exit-fs-btn';
+      exitFsBtn.type = 'button';
+      exitFsBtn.className = 'stage-exit-fs-btn';
+      exitFsBtn.textContent = '✕ Exit Fullscreen';
+      exitFsBtn.hidden = true;
+      stage.appendChild(exitFsBtn);
+    }
 
     function updateState(active) {
-      shell.classList.toggle('is-fullscreen', Boolean(active));
+      stage.classList.toggle('is-fullscreen', Boolean(active));
       if (document.body) {
         document.body.classList.toggle('has-game-fullscreen', Boolean(active));
       }
       fsBtn.textContent = active ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+      if (exitFsBtn) exitFsBtn.hidden = !active;
     }
 
-    fsBtn.addEventListener('click', async () => {
-      global.GameZone.Audio.click();
+    async function exitFullscreenMode() {
       const doc = document;
       const fsEl = getFullscreenElement();
       if (fsEl) {
@@ -140,37 +154,45 @@
             doc.webkitExitFullscreen();
           }
         } catch (_err) {
-          shell.classList.remove('is-pseudo-fullscreen');
+          stage.classList.remove('is-pseudo-fullscreen');
         }
-        shell.classList.remove('is-pseudo-fullscreen');
-        updateState(false);
+      }
+      stage.classList.remove('is-pseudo-fullscreen');
+      updateState(false);
+    }
+
+    if (exitFsBtn) {
+      exitFsBtn.addEventListener('click', () => {
+        if (global.GameZone && global.GameZone.Audio) global.GameZone.Audio.click();
+        exitFullscreenMode();
+      });
+    }
+
+    fsBtn.addEventListener('click', async () => {
+      global.GameZone.Audio.click();
+      if (getFullscreenElement() || stage.classList.contains('is-pseudo-fullscreen')) {
+        await exitFullscreenMode();
         return;
       }
 
-      if (shell.classList.contains('is-pseudo-fullscreen')) {
-        shell.classList.remove('is-pseudo-fullscreen');
-        updateState(false);
-        return;
-      }
-
-      const reqFn = shell.requestFullscreen || shell.webkitRequestFullscreen;
+      const reqFn = stage.requestFullscreen || stage.webkitRequestFullscreen;
       if (reqFn) {
         try {
-          await reqFn.call(shell);
+          await reqFn.call(stage);
           updateState(true);
           return;
         } catch (_err) {
           // Fall back to CSS pseudo-fullscreen if blocked/unsupported
         }
       }
-      shell.classList.add('is-pseudo-fullscreen');
+      stage.classList.add('is-pseudo-fullscreen');
       updateState(true);
     });
 
     const onFsChange = () => {
-      const active = Boolean(getFullscreenElement()) || shell.classList.contains('is-pseudo-fullscreen');
+      const active = Boolean(getFullscreenElement()) || stage.classList.contains('is-pseudo-fullscreen');
       if (!getFullscreenElement()) {
-        shell.classList.remove('is-pseudo-fullscreen');
+        stage.classList.remove('is-pseudo-fullscreen');
       }
       updateState(active);
     };
@@ -596,7 +618,7 @@
       if (!data.recentlyPlayed.length) {
         const empty = document.createElement('div');
         empty.className = 'glass-card empty-state';
-        empty.textContent = 'No games played yet. Pick any of the 20 games above to start your streak!';
+        empty.textContent = 'No games played yet. Pick any of the 19 games above to start your streak!';
         recentWrap.appendChild(empty);
       } else {
         const list = document.createElement('div');
@@ -918,7 +940,7 @@
     input.id = 'gz-nav-search-input';
     input.type = 'search';
     input.className = 'nav-search__input';
-    input.placeholder = 'Search 20 games...';
+    input.placeholder = 'Search 19 games...';
     input.setAttribute('aria-label', 'Live search games');
     input.setAttribute('autocomplete', 'off');
 

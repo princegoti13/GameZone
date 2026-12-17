@@ -1,5 +1,5 @@
 /**
- * GameZone — Scoreboard & Achievements Page Controller (20 Games + 41 Badges)
+ * GameZone — Scoreboard & Achievements Page Controller (19 Games + 39 Badges)
  */
 (function (global) {
   'use strict';
@@ -132,11 +132,6 @@
             .map((d) => `${d.label}: ${hs.minesweeper[d.key] !== null ? `${hs.minesweeper[d.key]}s` : '--'}`)
             .join(' | ') + ` | Wins: ${hs.minesweeper.wins}`,
           played: s.gamesPlayedByGame.minesweeper || 0
-        },
-        {
-          game: 'Archery Master',
-          detail: `Best Classic: ${hs['archery-master'].classic} | Time: ${hs['archery-master'].time} | Max Lv: ${hs['archery-master'].maxLevel} | Bullseyes: ${cum.archeryBullseyes || 0}`,
-          played: s.gamesPlayedByGame['archery-master'] || 0
         },
         {
           game: 'Stack Tower',

@@ -1,5 +1,5 @@
 /**
- * GameZone — Achievement Badges Definitions & Evaluation Engine (41 Badges)
+ * GameZone — Achievement Badges Definitions & Evaluation Engine (39 Badges)
  */
 (function (global) {
   'use strict';
@@ -34,19 +34,17 @@
     { id: 'sweet_combo', title: 'Sweet Combo', icon: '🍭', description: 'Complete a five-stage candy cascade.' },
     { id: 'ultimate_gamer', title: 'Ultimate Gamer', icon: '🚀', description: 'Play all fifteen games on GameZone.' },
     { id: 'gaming_legend', title: 'Gaming Legend', icon: '🏅', description: 'Complete 500 game sessions across GameZone.' },
-    // 13 New Achievements for 20-in-1 Expansion
+    // 11 New Achievements for 19-in-1 Expansion
     { id: 'hockey_champion', title: 'Hockey Champion', icon: '🏒', description: 'Win ten Air Hockey matches.' },
     { id: 'perfect_defense', title: 'Perfect Defense', icon: '🛡️', description: 'Win an Air Hockey match without conceding a goal.' },
     { id: 'mine_expert', title: 'Mine Expert', icon: '💣', description: 'Complete Hard Minesweeper.' },
     { id: 'puzzle_genius', title: 'Puzzle Genius', icon: '🧩', description: 'Complete ten Minesweeper games.' },
-    { id: 'archery_champion', title: 'Archery Champion', icon: '🏹', description: 'Hit 100 bullseyes in Archery Master.' },
-    { id: 'perfect_aim', title: 'Perfect Aim', icon: '🎪', description: 'Score ten consecutive bullseyes in Archery Master.' },
     { id: 'tower_builder', title: 'Tower Builder', icon: '🏗️', description: 'Stack 50 blocks in Stack Tower.' },
     { id: 'sky_tower', title: 'Sky Tower', icon: '🗼', description: 'Stack 100 blocks in Stack Tower.' },
     { id: 'perfect_stack', title: 'Perfect Stack', icon: '💎', description: 'Place ten consecutive perfect blocks in Stack Tower.' },
     { id: 'ludo_king', title: 'Ludo King', icon: '🎲', description: 'Win ten Ludo matches.' },
     { id: 'token_master', title: 'Token Master', icon: '♟️', description: 'Capture 100 Ludo tokens.' },
-    { id: 'ultimate_game_master', title: 'Ultimate Game Master', icon: '🏆', description: 'Play all twenty games on GameZone.' },
+    { id: 'ultimate_game_master', title: 'Ultimate Game Master', icon: '🏆', description: 'Play all nineteen games on GameZone.' },
     { id: 'gamezone_legend', title: 'GameZone Legend', icon: '⚡', description: 'Complete 1,000 game sessions across GameZone.' }
   ];
 
@@ -207,11 +205,6 @@
       }
       const msWins = cum.minesweeperWins || (data.highScores.minesweeper && data.highScores.minesweeper.wins) || 0;
       if (msWins >= 10) grant('puzzle_genius');
-
-      if ((cum.archeryBullseyes || 0) >= 100) grant('archery_champion');
-      if (entry.gameId === 'archery-master' && Number(entry.bestBullseyeStreak) >= 10) {
-        grant('perfect_aim');
-      }
 
       const towerH = Math.max(
         Number(cum.towerMaxHeight) || 0,

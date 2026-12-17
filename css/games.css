@@ -123,15 +123,33 @@
   justify-content: center;
 }
 
-/* Native Fullscreen & Pseudo-fullscreen unified gaming stage scaling */
+/* Native Fullscreen & Pseudo-fullscreen unified GAME BOARD ONLY scaling */
 body.has-game-fullscreen {
   overflow: hidden;
 }
 
-.game-shell.is-pseudo-fullscreen,
-.game-shell.is-fullscreen,
-.game-shell:fullscreen,
-.game-shell:-webkit-full-screen {
+.stage-exit-fs-btn {
+  position: fixed;
+  top: 8px;
+  right: 10px;
+  z-index: 1520;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-neon);
+  background: rgba(10, 16, 36, 0.88);
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 0.82rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.game-stage.is-pseudo-fullscreen,
+.game-stage.is-fullscreen,
+.game-stage:fullscreen,
+.game-stage:-webkit-full-screen {
   position: fixed;
   inset: 0;
   z-index: 1500;
@@ -139,150 +157,98 @@ body.has-game-fullscreen {
   height: 100dvh;
   max-width: none;
   margin: 0;
+  border: none;
+  border-radius: 0;
   background: var(--bg-primary);
-  padding: 10px 12px;
+  padding: 46px 10px 10px;
   gap: 8px;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   overflow-y: auto;
   box-sizing: border-box;
 }
 
-.game-shell.is-fullscreen .game-header,
-.game-shell:fullscreen .game-header,
-.game-shell.is-pseudo-fullscreen .game-header {
-  padding: 8px 14px;
-  gap: 8px;
-  flex: 0 0 auto;
+.game-stage.is-fullscreen .game-status-banner,
+.game-stage:fullscreen .game-status-banner,
+.game-stage.is-pseudo-fullscreen .game-status-banner {
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  max-width: 92vw;
 }
 
-.game-shell.is-fullscreen .game-header__icon,
-.game-shell:fullscreen .game-header__icon,
-.game-shell.is-pseudo-fullscreen .game-header__icon {
-  width: 34px;
-  height: 34px;
-}
-
-.game-shell.is-fullscreen .game-header__sub,
-.game-shell:fullscreen .game-header__sub,
-.game-shell.is-pseudo-fullscreen .game-header__sub {
+.game-stage.is-fullscreen .ttt-players,
+.game-stage:fullscreen .ttt-players,
+.game-stage.is-pseudo-fullscreen .ttt-players,
+.game-stage.is-fullscreen .ludo-names-grid,
+.game-stage:fullscreen .ludo-names-grid,
+.game-stage.is-pseudo-fullscreen .ludo-names-grid {
   display: none;
 }
 
-.game-shell.is-fullscreen .game-hud,
-.game-shell:fullscreen .game-hud,
-.game-shell.is-pseudo-fullscreen .game-hud {
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-  gap: 8px;
-  flex: 0 0 auto;
-}
-
-.game-shell.is-fullscreen .hud-box,
-.game-shell:fullscreen .hud-box,
-.game-shell.is-pseudo-fullscreen .hud-box {
-  padding: 6px 8px;
-}
-
-.game-shell.is-fullscreen .hud-box__label,
-.game-shell:fullscreen .hud-box__label,
-.game-shell.is-pseudo-fullscreen .hud-box__label {
-  font-size: 0.66rem;
-}
-
-.game-shell.is-fullscreen .hud-box__value,
-.game-shell:fullscreen .hud-box__value,
-.game-shell.is-pseudo-fullscreen .hud-box__value {
-  font-size: 1.08rem;
-}
-
-.game-shell.is-fullscreen .game-controls-bar,
-.game-shell:fullscreen .game-controls-bar,
-.game-shell.is-pseudo-fullscreen .game-controls-bar {
-  padding: 8px 12px;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-
-.game-shell.is-fullscreen .game-stage,
-.game-shell:fullscreen .game-stage,
-.game-shell.is-pseudo-fullscreen .game-stage {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 12px 10px;
-  gap: 10px;
-  justify-content: center;
-  width: 100%;
-}
-
-.game-shell.is-fullscreen .game-status-banner,
-.game-shell:fullscreen .game-status-banner,
-.game-shell.is-pseudo-fullscreen .game-status-banner {
-  padding: 6px 14px;
-  font-size: 0.86rem;
-}
-
-/* Scale every board & canvas proportionally to fill the available fullscreen area */
-.game-shell.is-fullscreen .ttt-board-wrap,
-.game-shell:fullscreen .ttt-board-wrap,
-.game-shell.is-pseudo-fullscreen .ttt-board-wrap,
-.game-shell.is-fullscreen .snake-canvas-wrap,
-.game-shell:fullscreen .snake-canvas-wrap,
-.game-shell.is-pseudo-fullscreen .snake-canvas-wrap,
-.game-shell.is-fullscreen .wam-grid,
-.game-shell:fullscreen .wam-grid,
-.game-shell.is-pseudo-fullscreen .wam-grid,
-.game-shell.is-fullscreen .g2048-board,
-.game-shell:fullscreen .g2048-board,
-.game-shell.is-pseudo-fullscreen .g2048-board,
-.game-shell.is-fullscreen .candy-board,
-.game-shell:fullscreen .candy-board,
-.game-shell.is-pseudo-fullscreen .candy-board {
-  width: min(100%, calc(100dvh - 255px));
+/* Scale ONLY the game board/canvas up to ~90% of fullscreen viewport while keeping exact ratio */
+.game-stage.is-fullscreen .ttt-board-wrap,
+.game-stage:fullscreen .ttt-board-wrap,
+.game-stage.is-pseudo-fullscreen .ttt-board-wrap,
+.game-stage.is-fullscreen .wam-grid,
+.game-stage:fullscreen .wam-grid,
+.game-stage.is-pseudo-fullscreen .wam-grid,
+.game-stage.is-fullscreen .candy-board,
+.game-stage:fullscreen .candy-board,
+.game-stage.is-pseudo-fullscreen .candy-board,
+.game-stage.is-fullscreen .memory-grid,
+.game-stage:fullscreen .memory-grid,
+.game-stage.is-pseudo-fullscreen .memory-grid {
+  width: min(100%, calc(100dvh - 115px));
   max-width: 100%;
 }
 
-.game-shell.is-fullscreen .memory-grid,
-.game-shell:fullscreen .memory-grid,
-.game-shell.is-pseudo-fullscreen .memory-grid {
-  width: min(100%, calc(100dvh - 255px));
-  max-width: 680px;
-}
-
-.game-shell.is-fullscreen .arcade-canvas-wrap,
-.game-shell:fullscreen .arcade-canvas-wrap,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap {
-  width: min(100%, calc((100dvh - 245px) * 640 / 440));
+.game-stage.is-fullscreen .snake-canvas-wrap,
+.game-stage:fullscreen .snake-canvas-wrap,
+.game-stage.is-pseudo-fullscreen .snake-canvas-wrap,
+.game-stage.is-fullscreen .g2048-board,
+.game-stage:fullscreen .g2048-board,
+.game-stage.is-pseudo-fullscreen .g2048-board {
+  width: min(100%, calc(100dvh - 210px));
   max-width: 100%;
 }
 
-.game-shell.is-fullscreen .arcade-canvas-wrap--tall,
-.game-shell:fullscreen .arcade-canvas-wrap--tall,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--tall {
-  width: min(100%, calc((100dvh - 245px) * 420 / 540));
+.game-stage.is-fullscreen .arcade-canvas-wrap,
+.game-stage:fullscreen .arcade-canvas-wrap,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap {
+  width: min(100%, calc((100dvh - 155px) * 640 / 440));
+  max-width: 100%;
 }
 
-.game-shell.is-fullscreen .arcade-canvas-wrap--race,
-.game-shell:fullscreen .arcade-canvas-wrap--race,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--race {
-  width: min(100%, calc((100dvh - 245px) * 420 / 560));
+.game-stage.is-fullscreen .arcade-canvas-wrap--tall,
+.game-stage:fullscreen .arcade-canvas-wrap--tall,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--tall {
+  width: min(100%, calc((100dvh - 155px) * 420 / 540));
 }
 
-.game-shell.is-fullscreen .arcade-canvas-wrap--bubble,
-.game-shell:fullscreen .arcade-canvas-wrap--bubble,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--bubble {
-  width: min(100%, calc((100dvh - 245px) * 460 / 580));
+.game-stage.is-fullscreen .arcade-canvas-wrap--race,
+.game-stage:fullscreen .arcade-canvas-wrap--race,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--race {
+  width: min(100%, calc((100dvh - 155px) * 420 / 560));
 }
 
-.game-shell.is-fullscreen .arcade-canvas-wrap--dino,
-.game-shell:fullscreen .arcade-canvas-wrap--dino,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--dino {
-  width: min(100%, calc((100dvh - 245px) * 680 / 280));
+.game-stage.is-fullscreen .arcade-canvas-wrap--bubble,
+.game-stage:fullscreen .arcade-canvas-wrap--bubble,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--bubble {
+  width: min(100%, calc((100dvh - 155px) * 460 / 580));
 }
 
-.game-shell.is-fullscreen .tetris-board-wrap,
-.game-shell:fullscreen .tetris-board-wrap,
-.game-shell.is-pseudo-fullscreen .tetris-board-wrap {
-  width: min(100%, calc((100dvh - 260px) * 0.5));
+.game-stage.is-fullscreen .arcade-canvas-wrap--dino,
+.game-stage:fullscreen .arcade-canvas-wrap--dino,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--dino {
+  width: min(100%, calc((100dvh - 155px) * 680 / 280));
+}
+
+.game-stage.is-fullscreen .tetris-board-wrap,
+.game-stage:fullscreen .tetris-board-wrap,
+.game-stage.is-pseudo-fullscreen .tetris-board-wrap {
+  width: min(100%, calc((100dvh - 210px) * 0.5));
 }
 
 /* Overlay inside stage (Countdown / Pause) */
@@ -998,10 +964,21 @@ body.has-game-fullscreen {
   aspect-ratio: 680 / 420;
 }
 
-.game-shell.is-fullscreen .arcade-canvas-wrap--hockey,
-.game-shell:fullscreen .arcade-canvas-wrap--hockey,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--hockey {
-  width: min(100%, calc((100dvh - 245px) * 680 / 420));
+.arcade-canvas-wrap--hockey.is-vertical {
+  width: min(440px, 100%);
+  aspect-ratio: 420 / 620;
+}
+
+.game-stage.is-fullscreen .arcade-canvas-wrap--hockey,
+.game-stage:fullscreen .arcade-canvas-wrap--hockey,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--hockey {
+  width: min(100%, calc((100dvh - 105px) * 680 / 420));
+}
+
+.game-stage.is-fullscreen .arcade-canvas-wrap--hockey.is-vertical,
+.game-stage:fullscreen .arcade-canvas-wrap--hockey.is-vertical,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--hockey.is-vertical {
+  width: min(100%, calc((100dvh - 105px) * 420 / 620));
 }
 
 /* ---------------- Game 17: Minesweeper ---------------- */
@@ -1136,31 +1113,19 @@ body.has-game-fullscreen {
   to { transform: scale(1); }
 }
 
-/* ---------------- Game 18: Archery Master ---------------- */
-.arcade-canvas-wrap--archery {
-  width: min(700px, 100%);
-  aspect-ratio: 700 / 420;
-}
-
-.game-shell.is-fullscreen .arcade-canvas-wrap--archery,
-.game-shell:fullscreen .arcade-canvas-wrap--archery,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--archery {
-  width: min(100%, calc((100dvh - 245px) * 700 / 420));
-}
-
-/* ---------------- Game 19: Stack Tower ---------------- */
+/* ---------------- Game 18: Stack Tower ---------------- */
 .arcade-canvas-wrap--tower {
   width: min(440px, 94vw);
   aspect-ratio: 440 / 560;
 }
 
-.game-shell.is-fullscreen .arcade-canvas-wrap--tower,
-.game-shell:fullscreen .arcade-canvas-wrap--tower,
-.game-shell.is-pseudo-fullscreen .arcade-canvas-wrap--tower {
-  width: min(100%, calc((100dvh - 245px) * 440 / 560));
+.game-stage.is-fullscreen .arcade-canvas-wrap--tower,
+.game-stage:fullscreen .arcade-canvas-wrap--tower,
+.game-stage.is-pseudo-fullscreen .arcade-canvas-wrap--tower {
+  width: min(100%, calc((100dvh - 155px) * 440 / 560));
 }
 
-/* ---------------- Game 20: Ludo ---------------- */
+/* ---------------- Game 19: Ludo ---------------- */
 .ludo-layout {
   width: 100%;
   display: flex;
@@ -1194,17 +1159,17 @@ body.has-game-fullscreen {
   user-select: none;
 }
 
-.game-shell.is-fullscreen .ludo-board-wrap,
-.game-shell:fullscreen .ludo-board-wrap,
-.game-shell.is-pseudo-fullscreen .ludo-board-wrap {
-  width: min(100%, calc(100dvh - 255px));
+.game-stage.is-fullscreen .ludo-board-wrap,
+.game-stage:fullscreen .ludo-board-wrap,
+.game-stage.is-pseudo-fullscreen .ludo-board-wrap {
+  width: min(100%, calc(100dvh - 155px));
   max-width: 100%;
   flex: 0 0 auto;
 }
 
-.game-shell.is-fullscreen .ludo-board,
-.game-shell:fullscreen .ludo-board,
-.game-shell.is-pseudo-fullscreen .ludo-board {
+.game-stage.is-fullscreen .ludo-board,
+.game-stage:fullscreen .ludo-board,
+.game-stage.is-pseudo-fullscreen .ludo-board {
   width: 100%;
   max-width: 100%;
 }

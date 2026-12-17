@@ -322,23 +322,6 @@
       url: 'games/minesweeper.html'
     },
     {
-      id: 'archery-master',
-      title: 'Archery Master',
-      category: 'Sports',
-      difficultyTier: 'medium',
-      difficultyBadge: '5 Modes',
-      description: 'Draw your bow, read wind speed, and land 10-point bullseyes across moving targets and multiple arenas.',
-      instructions: [
-        'Drag back on the court or use Arrow keys + Spacebar to set your launch angle and draw power.',
-        'Compensate for gravity drop and wind gusts shown on the HUD before releasing.',
-        'Score up to 10 points for dead-center bullseyes; build streaks for bonus points.',
-        'Play Practice, 10-Arrow Classic, Time Attack, Moving Target, or Level progression.'
-      ],
-      thumb: 'assets/images/thumb-archery-master.svg',
-      icon: 'assets/icons/archery-master.svg',
-      url: 'games/archery-master.html'
-    },
-    {
       id: 'stack-tower',
       title: 'Stack Tower',
       category: 'Arcade',
@@ -406,7 +389,6 @@
         'candy-match': { relax: 0, challenge: 0, time: 0, level: 0, maxLevel: 0 },
         'air-hockey': { wins: 0, easy: 0, medium: 0, hard: 0, bestGoalDiff: 0 },
         minesweeper: { wins: 0, easyBest: null, mediumBest: null, hardBest: null, customWins: 0 },
-        'archery-master': { practice: 0, classic: 0, time: 0, moving: 0, level: 0, maxLevel: 0, bestStreak: 0 },
         'stack-tower': { classic: 0, time: 0, precision: 0, relax: 0, bestHeight: 0 },
         ludo: { wins: 0, completed: 0, captures: 0 }
       },
@@ -434,7 +416,6 @@
           'candy-match': 0,
           'air-hockey': 0,
           minesweeper: 0,
-          'archery-master': 0,
           'stack-tower': 0,
           ludo: 0
         },
@@ -452,7 +433,6 @@
           candyLevelsCleared: 0,
           airHockeyCleanSheets: 0,
           minesweeperWins: 0,
-          archeryBullseyes: 0,
           towerMaxHeight: 0,
           ludoCaptures: 0
         }
@@ -469,10 +449,6 @@
         easy: null,
         classic: null,
         hard: null
-      },
-      archeryGarage: {
-        unlockedSkins: ['classic-bow'],
-        selectedSkin: 'classic-bow'
       },
       savedLudo: null,
       history: [],
@@ -497,7 +473,6 @@
         'candy-match': 'level',
         'air-hockey': 'medium',
         minesweeper: 'easy',
-        'archery-master': 'classic',
         'stack-tower': 'classic',
         ludo: 'medium'
       },
@@ -592,7 +567,6 @@
             typeof hs.minesweeper[k] === 'number' && hs.minesweeper[k] > 0 ? hs.minesweeper[k] : null;
         });
       }
-      mergeDiffScores(target.highScores['archery-master'], hs['archery-master'], ['practice', 'classic', 'time', 'moving', 'level', 'maxLevel', 'bestStreak']);
       mergeDiffScores(target.highScores['stack-tower'], hs['stack-tower'], ['classic', 'time', 'precision', 'relax', 'bestHeight']);
       mergeDiffScores(target.highScores.ludo, hs.ludo, ['wins', 'completed', 'captures']);
     }
@@ -644,15 +618,6 @@
       });
     }
 
-    if (parsed.archeryGarage && typeof parsed.archeryGarage === 'object') {
-      if (Array.isArray(parsed.archeryGarage.unlockedSkins)) {
-        target.archeryGarage.unlockedSkins = [...new Set(['classic-bow', ...parsed.archeryGarage.unlockedSkins.filter((s) => typeof s === 'string')])];
-      }
-      if (typeof parsed.archeryGarage.selectedSkin === 'string' && target.archeryGarage.unlockedSkins.includes(parsed.archeryGarage.selectedSkin)) {
-        target.archeryGarage.selectedSkin = parsed.archeryGarage.selectedSkin;
-      }
-    }
-
     if (parsed.savedLudo && typeof parsed.savedLudo === 'object' && Array.isArray(parsed.savedLudo.players)) {
       target.savedLudo = cloneJson(parsed.savedLudo);
     }
@@ -694,7 +659,6 @@
       garage: data.garage,
       dinoGarage: data.dinoGarage,
       saved2048: data.saved2048,
-      archeryGarage: data.archeryGarage,
       savedLudo: data.savedLudo,
       history: data.history,
       favorites: data.favorites,
@@ -726,7 +690,6 @@
     data.garage = fresh.garage;
     data.dinoGarage = fresh.dinoGarage;
     data.saved2048 = fresh.saved2048;
-    data.archeryGarage = fresh.archeryGarage;
     data.savedLudo = fresh.savedLudo;
     data.history = fresh.history;
     data.favorites = fresh.favorites;
@@ -1460,32 +1423,6 @@
       data.saved2048[mode] = null;
       saveData(data);
     },
-    unlockArcherySkin(skinId, cost) {
-      const data = loadData();
-      if (!data.archeryGarage) data.archeryGarage = { unlockedSkins: ['classic-bow'], selectedSkin: 'classic-bow' };
-      if (data.archeryGarage.unlockedSkins.includes(skinId)) {
-        data.archeryGarage.selectedSkin = skinId;
-        saveData(data);
-        return { ok: true, coins: data.stats.cumulative.virtualCoins };
-      }
-      if (data.stats.cumulative.virtualCoins < cost) {
-        return { ok: false, coins: data.stats.cumulative.virtualCoins };
-      }
-      data.stats.cumulative.virtualCoins -= cost;
-      data.archeryGarage.unlockedSkins.push(skinId);
-      data.archeryGarage.selectedSkin = skinId;
-      saveData(data);
-      return { ok: true, coins: data.stats.cumulative.virtualCoins };
-    },
-    selectArcherySkin(skinId) {
-      const data = loadData();
-      if (data.archeryGarage && data.archeryGarage.unlockedSkins.includes(skinId)) {
-        data.archeryGarage.selectedSkin = skinId;
-        saveData(data);
-        return true;
-      }
-      return false;
-    },
     getSavedLudo() {
       const data = loadData();
       return data.savedLudo || null;
@@ -1549,8 +1486,6 @@
             .filter((t) => typeof t === 'number');
           return times.length ? `Wins: ${hs.minesweeper.wins} (${Math.min(...times)}s)` : `Wins: ${hs.minesweeper.wins}`;
         }
-        case 'archery-master':
-          return `Best: ${Math.max(hs['archery-master'].practice, hs['archery-master'].classic, hs['archery-master'].time, hs['archery-master'].moving, hs['archery-master'].level)}`;
         case 'stack-tower':
           return `Best: ${Math.max(hs['stack-tower'].classic, hs['stack-tower'].time, hs['stack-tower'].precision, hs['stack-tower'].relax)} (${hs['stack-tower'].bestHeight} blks)`;
         case 'ludo':
@@ -1676,14 +1611,6 @@
             data.highScores.minesweeper.customWins += 1;
           }
         }
-      } else if (entry.gameId === 'archery-master') {
-        const mode = ['practice', 'classic', 'time', 'moving', 'level'].includes(entry.mode || diff) ? (entry.mode || diff) : 'classic';
-        if (s > (data.highScores['archery-master'][mode] || 0)) data.highScores['archery-master'][mode] = s;
-        const lv = Math.max(0, Number(entry.levelReached) || 0);
-        if (lv > data.highScores['archery-master'].maxLevel) data.highScores['archery-master'].maxLevel = lv;
-        const streak = Math.max(0, Number(entry.bestBullseyeStreak) || 0);
-        if (streak > data.highScores['archery-master'].bestStreak) data.highScores['archery-master'].bestStreak = streak;
-        data.stats.cumulative.archeryBullseyes += Math.max(0, Number(entry.bullseyes) || 0);
       } else if (entry.gameId === 'stack-tower') {
         const mode = ['classic', 'time', 'precision', 'relax'].includes(entry.mode || diff) ? (entry.mode || diff) : 'classic';
         if (s > (data.highScores['stack-tower'][mode] || 0)) data.highScores['stack-tower'][mode] = s;

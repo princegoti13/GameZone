@@ -196,9 +196,12 @@
 
     function computeCellSize(numCols) {
       const viewportW = global.innerWidth || 420;
-      if (numCols >= 24) return viewportW < 640 ? 22 : 26;
-      if (numCols >= 14) return viewportW < 640 ? 22 : 28;
-      return viewportW < 420 ? 32 : 36;
+      if (numCols >= 24) return viewportW < 640 ? 24 : 26;
+      if (numCols >= 14) return viewportW < 640 ? 24 : 28;
+      if (viewportW < 640) {
+        return Math.min(42, Math.max(28, Math.floor((Math.min(viewportW, 440) - 44) / Math.max(1, numCols))));
+      }
+      return 36;
     }
 
     function renderGrid() {

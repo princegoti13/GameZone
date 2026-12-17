@@ -1,12 +1,12 @@
 <div align="center">
   <img src="assets/icons/logo.svg" alt="GameZone Logo" width="84" />
-  <h1>GameZone — Play, Enjoy &amp; Repeat (20-in-1 Gaming Website)</h1>
+  <h1>GameZone — Play, Enjoy &amp; Repeat (19-in-1 Gaming Website)</h1>
   <p>
-    <strong>20 playable HTML5 games</strong> built with pure HTML5, CSS3, Vanilla JavaScript ES6+, HTML5 Canvas, LocalStorage, Web Audio API, and SVG graphics — zero backend or external dependencies.
+    <strong>19 playable HTML5 games</strong> built with pure HTML5, CSS3, Vanilla JavaScript ES6+, HTML5 Canvas, LocalStorage, Web Audio API, and SVG graphics — zero backend or external dependencies.
   </p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?style=for-the-badge" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Games-20%20Playable-8b5cf6?style=for-the-badge" alt="20 Playable Games" />
+    <img src="https://img.shields.io/badge/Games-19%20Playable-8b5cf6?style=for-the-badge" alt="19 Playable Games" />
     <img src="https://img.shields.io/badge/Offline-100%25%20Ready-10b981?style=for-the-badge" alt="Offline Ready" />
   </p>
   <br />
@@ -15,7 +15,7 @@
 
 ---
 
-## Game Gallery (20-in-1 Showcase)
+## Game Gallery (19-in-1 Showcase)
 
 <table>
   <tr>
@@ -149,34 +149,34 @@
       <sub>Puzzle • Safe First Click, Chord &amp; Custom</sub>
     </td>
     <td align="center" width="33%">
-      <a href="games/archery-master.html">
-        <img src="assets/images/thumb-archery-master.svg" alt="Archery Master" width="240" /><br />
-        <strong>18. Archery Master</strong>
+      <a href="games/stack-tower.html">
+        <img src="assets/images/thumb-stack-tower.svg" alt="Stack Tower" width="240" /><br />
+        <strong>18. Stack Tower</strong>
       </a><br />
-      <sub>Sports • Wind Physics &amp; Moving Targets</sub>
+      <sub>Arcade • Isometric 3D Block Stacker</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="games/stack-tower.html">
-        <img src="assets/images/thumb-stack-tower.svg" alt="Stack Tower" width="240" /><br />
-        <strong>19. Stack Tower</strong>
-      </a><br />
-      <sub>Arcade • Isometric 3D Block Stacker</sub>
-    </td>
-    <td align="center" width="33%">
       <a href="games/ludo.html">
         <img src="assets/images/thumb-ludo.svg" alt="Ludo" width="240" /><br />
-        <strong>20. Ludo</strong>
+        <strong>19. Ludo</strong>
       </a><br />
       <sub>Board Games • AI, 4-Player Local &amp; Auto-Save</sub>
     </td>
     <td align="center" width="33%">
       <a href="games.html">
-        <img src="assets/icons/logo.svg" alt="Explore All 20" width="96" /><br />
-        <strong>Explore All 20 Games →</strong>
+        <img src="assets/icons/logo.svg" alt="Explore All 19" width="96" /><br />
+        <strong>Explore All 19 Games →</strong>
       </a><br />
       <sub>7 Categories • Search &amp; Favorites</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="scoreboard.html">
+        <img src="assets/icons/favicon.svg" alt="39 Badges" width="96" /><br />
+        <strong>39 Achievement Badges</strong>
+      </a><br />
+      <sub>Top 10 Leaderboards &amp; 7-Day Stats</sub>
     </td>
   </tr>
 </table>
@@ -190,7 +190,7 @@
 - **Casual**: Rock Paper Scissors
 - **Reaction**: Whack-a-Mole, Flappy Bird, Fruit Slice
 - **Racing**: Car Racing
-- **Sports**: Basketball Shoot, Air Hockey, Archery Master
+- **Sports**: Basketball Shoot, Air Hockey
 - **Board Games**: Ludo
 
 ---
@@ -198,11 +198,11 @@
 ## Platform Features
 
 - **Dark & Light Theme**: Neon blue & purple dark gaming theme plus clean light mode, persisted in `localStorage`.
-- **Animated Custom Dropdowns & Global Live Search**: Custom glassmorphic select dropdowns with option filtering plus a navbar live search across all 20 games.
-- **Web Audio API Synthesizer**: Offline arcade sound effects across all 20 games with global mute and master volume control.
+- **Animated Custom Dropdowns & Global Live Search**: Custom glassmorphic select dropdowns with option filtering plus a navbar live search across all 19 games.
+- **Web Audio API Synthesizer**: Offline arcade sound effects across all 19 games with global mute and master volume control.
 - **Centralized LocalStorage + Migration & Fallback**: Preserves existing saved game statistics and Ludo match progress while safely handling missing or corrupted storage.
-- **Scoreboard & 41 Achievements**: Tracks total games, wins, losses, draws, virtual coins, per-game high scores, recent match history, and 41 unlockable badges.
-- **Mobile & Fullscreen Gaming**: Edge-to-edge phone layouts, landscape support, and dynamic aspect-preserving Fullscreen scaling across all 20 games.
+- **Scoreboard & 39 Achievements**: Tracks total games, wins, losses, draws, virtual coins, per-game high scores, recent match history, and 39 unlockable badges.
+- **Mobile & Fullscreen Gaming**: Edge-to-edge phone layouts, vertical Air Hockey on phones, landscape support, and board-only Fullscreen scaling across all 19 games.
 
 ---
 
@@ -221,9 +221,9 @@ GameZone/
 ├── sync.bat                    # One-click GitHub add + commit + pull --rebase + push
 ├── LICENSE                     # MIT License
 ├── README.md
-├── games/                      # 20 playable game HTML pages
+├── games/                      # 19 playable game HTML pages
 ├── css/                        # style.css, games.css, animations.css, responsive.css
-├── js/                         # Core modules + 20 game engines
+├── js/                         # Core modules + 19 game engines
 └── assets/                     # Local SVG icons, game thumbnails, and WAV sounds
 ```
 
