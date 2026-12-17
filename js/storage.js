@@ -55,11 +55,11 @@
       category: 'Arcade',
       difficultyTier: 'medium',
       difficultyBadge: 'Easy - Hard',
-      description: 'Guide the glowing neon snake to collect energy orbs while dodging walls and your own tail.',
+      description: 'Guide the glowing neon snake through wrap-around walls to collect energy orbs without hitting your own tail.',
       instructions: [
         'Use Arrow keys, W/A/S/D, swipe gestures, or on-screen D-pad to steer.',
         'Collect glowing orbs (+10 points each) to grow longer and faster.',
-        'Avoid crashing into walls or your own body.',
+        'Walls wrap around to the opposite side — only avoid crashing into your own body.',
         'Press Space or P anytime to pause or resume.'
       ],
       thumb: 'assets/images/thumb-snake.svg',

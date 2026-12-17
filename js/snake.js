@@ -22,6 +22,13 @@
     return a.x + b.x === 0 && a.y + b.y === 0;
   }
 
+  function wrapCoord(coord, gridSize = GRID_SIZE) {
+    return {
+      x: ((coord.x % gridSize) + gridSize) % gridSize,
+      y: ((coord.y % gridSize) + gridSize) % gridSize
+    };
+  }
+
   function spawnFood(snake, gridSize = GRID_SIZE) {
     const occupied = new Set(snake.map((seg) => `${seg.x},${seg.y}`));
     const free = [];
@@ -152,13 +159,22 @@
         ctx.restore();
       }
 
-      // Snake segments with smooth interpolation
+      // Snake segments with smooth wrap-aware interpolation
       const t = state === 'running' ? Math.min(1, Math.max(0, progress)) : 1;
       for (let i = snake.length - 1; i >= 0; i -= 1) {
         const curr = snake[i];
         const prev = prevSnake[i] || curr;
-        const ix = prev.x + (curr.x - prev.x) * t;
-        const iy = prev.y + (curr.y - prev.y) * t;
+        let dx = curr.x - prev.x;
+        if (dx > 1) dx -= GRID_SIZE;
+        else if (dx < -1) dx += GRID_SIZE;
+        let dy = curr.y - prev.y;
+        if (dy > 1) dy -= GRID_SIZE;
+        else if (dy < -1) dy += GRID_SIZE;
+
+        const wrappedX = Math.abs(curr.x - prev.x) > 1;
+        const wrappedY = Math.abs(curr.y - prev.y) > 1;
+        const ix = wrappedX ? (t < 0.5 ? prev.x + dx * t : curr.x - dx * (1 - t)) : prev.x + dx * t;
+        const iy = wrappedY ? (t < 0.5 ? prev.y + dy * t : curr.y - dy * (1 - t)) : prev.y + dy * t;
         const px = ix * cell + 2;
         const py = iy * cell + 2;
         const size = cell - 4;
@@ -232,13 +248,8 @@
       }
 
       const head = snake[0];
-      const nextHead = { x: head.x + direction.x, y: head.y + direction.y };
-
-      // Wall collision
-      if (nextHead.x < 0 || nextHead.x >= GRID_SIZE || nextHead.y < 0 || nextHead.y >= GRID_SIZE) {
-        finishGame(false);
-        return false;
-      }
+      // Wrap around walls cleanly (left <-> right, top <-> bottom); only self-collision eliminates
+      const nextHead = wrapCoord({ x: head.x + direction.x, y: head.y + direction.y });
 
       const willEat = food && nextHead.x === food.x && nextHead.y === food.y;
       const bodyToCheck = willEat ? snake : snake.slice(0, -1);
@@ -458,5 +469,5 @@
   });
 
   global.GameZone = global.GameZone || {};
-  global.GameZone.SnakeLogic = { spawnFood, isOpposite };
+  global.GameZone.SnakeLogic = { spawnFood, isOpposite, wrapCoord };
 })(window);
