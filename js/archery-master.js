@@ -157,6 +157,9 @@
         limitLabelEl.textContent = 'Arrows Left';
         limitValEl.textContent = String(arrowsLeft);
       }
+      if (shootBtn) {
+        shootBtn.disabled = state === 'running' && arrow.active;
+      }
     }
 
     function resetGame() {
@@ -412,6 +415,12 @@
       updateHud();
     }
 
+    function awardCoinsSafe(amount) {
+      if (typeof Storage.addVirtualCoins === 'function') {
+        Storage.addVirtualCoins(amount);
+      }
+    }
+
     function onArrowComplete(points, hitDy) {
       if (points > 0) {
         hits += 1;
@@ -421,11 +430,11 @@
           bullseyeStreak += 1;
           if (bullseyeStreak > bestBullseyeStreak) bestBullseyeStreak = bullseyeStreak;
           bonus = (bullseyeStreak - 1) * 5;
-          Storage.addCoins(10);
+          awardCoinsSafe(10);
           floatText = { text: bonus > 0 ? `BULLSEYE +${10 + bonus}!` : 'BULLSEYE +10!', y: targetY - 50, color: '#fbbf24', alpha: 1 };
         } else {
           bullseyeStreak = 0;
-          if (points >= 8) Storage.addCoins(4);
+          if (points >= 8) awardCoinsSafe(4);
           floatText = { text: `+${points} pts`, y: targetY - 45, color: '#38bdf8', alpha: 1 };
         }
         score += points + bonus;
@@ -433,13 +442,13 @@
         stuckArrows.push({ dy: hitDy });
         if (stuckArrows.length > 6) stuckArrows.shift();
         statusEl.textContent = points === 10
-          ? `Bullseye! Streak x${bullseyeStreak}! (+${points + bonus} pts)`
-          : `Hit ring for +${points} points!`;
+          ? `Bullseye! Streak x${bullseyeStreak}! (+${points + bonus} pts, +10 🪙) — Shoot next arrow!`
+          : `Hit ring for +${points} points! Shoot next arrow!`;
       } else {
         bullseyeStreak = 0;
         Audio.miss();
         floatText = { text: 'Miss!', y: targetY - 40, color: '#fb7185', alpha: 1 };
-        statusEl.textContent = 'Missed the target — adjust angle/wind!';
+        statusEl.textContent = 'Missed the target — adjust angle/wind and shoot again!';
       }
 
       if (diffSelect.value === 'hard') rollWind();
@@ -508,7 +517,7 @@
           }
         }
 
-        if (arrow.x > W + 40 || arrow.y > 350 || arrow.y < -120) {
+        if (arrow.x > W + 40 || arrow.x < -60 || arrow.y > 350 || arrow.y < -420) {
           if (!arrow.scored) {
             arrow.scored = true;
             arrow.active = false;

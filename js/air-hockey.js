@@ -210,6 +210,16 @@
       ctx.fillRect(0, GOAL_TOP, 5, GOAL_H);
       ctx.fillRect(W - 5, GOAL_TOP, 5, GOAL_H);
 
+      // Large subtle ice watermark points on each half
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.font = '900 92px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(score1), W * 0.25, H / 2);
+      ctx.fillText(String(score2), W * 0.75, H / 2);
+      ctx.restore();
+
       // Goal flash effect
       if (goalFlash > 0) {
         ctx.fillStyle = `rgba(251, 191, 36, ${Math.min(0.28, goalFlash * 0.28)})`;
@@ -249,6 +259,58 @@
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#fef3c7';
       ctx.stroke();
+      ctx.restore();
+
+      // Crisp in-board top scoreboard overlay (visible on rink, mobile & fullscreen)
+      ctx.save();
+      const boxW = 246;
+      const boxH = 38;
+      const bx = (W - boxW) / 2;
+      const by = 10;
+      ctx.fillStyle = 'rgba(8, 15, 34, 0.84)';
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 2;
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 12);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeRect(bx, by, boxW, boxH);
+      }
+
+      const p2Name = modeSelect.value === 'pvp' ? 'P2' : (modeSelect.value === 'practice' ? 'BOT' : 'CPU');
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillStyle = skin.p1;
+      ctx.textAlign = 'left';
+      ctx.fillText('P1', bx + 14, by + boxH / 2);
+
+      ctx.fillStyle = skin.p2;
+      ctx.textAlign = 'right';
+      ctx.fillText(p2Name, bx + boxW - 14, by + boxH / 2);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${score1}  :  ${score2}`, W / 2, by + boxH / 2);
+
+      if (modeSelect.value === 'time') {
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(`⏱ ${formatClock(timeLeft)}`, W / 2, by + boxH + 13);
+      } else if (modeSelect.value !== 'practice') {
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`First to ${WIN_GOALS}`, W / 2, by + boxH + 13);
+      }
+
+      if (goalFlash > 0.15) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '900 30px sans-serif';
+        ctx.fillText('GOAL!', W / 2, H / 2);
+      }
       ctx.restore();
     }
 

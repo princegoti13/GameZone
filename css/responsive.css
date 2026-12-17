@@ -206,9 +206,25 @@
     width: 100%;
   }
 
+  .ludo-layout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .ludo-board-wrap {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 auto;
+  }
+
   .ludo-board {
     width: 100%;
-    max-width: 500px;
+    max-width: 100%;
+  }
+
+  .ludo-names-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ludo-sidebar {
@@ -401,10 +417,18 @@
     width: min(100%, calc((100dvh - 215px) * 440 / 560));
   }
 
+  .game-shell.is-fullscreen .ludo-board-wrap,
+  .game-shell:fullscreen .ludo-board-wrap,
+  .game-shell.is-pseudo-fullscreen .ludo-board-wrap {
+    width: min(100%, calc(100dvh - 220px));
+    max-width: 100%;
+    flex: 0 0 auto;
+  }
+
   .game-shell.is-fullscreen .ludo-board,
   .game-shell:fullscreen .ludo-board,
   .game-shell.is-pseudo-fullscreen .ludo-board {
-    width: min(100%, calc(100dvh - 220px));
+    width: 100%;
   }
 
   .game-shell.is-fullscreen .arcade-canvas-wrap--tall,
@@ -460,9 +484,25 @@
     width: 100%;
   }
 
+  .ludo-layout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .ludo-board-wrap {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 auto;
+  }
+
   .ludo-board {
     width: 100%;
-    max-width: 500px;
+    max-width: 100%;
+  }
+
+  .ludo-names-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ludo-sidebar {
@@ -550,10 +590,18 @@
     width: min(100%, calc((100dvh - 215px) * 440 / 560));
   }
 
+  .game-shell.is-fullscreen .ludo-board-wrap,
+  .game-shell:fullscreen .ludo-board-wrap,
+  .game-shell.is-pseudo-fullscreen .ludo-board-wrap {
+    width: min(100%, calc(100dvh - 220px));
+    max-width: 100%;
+    flex: 0 0 auto;
+  }
+
   .game-shell.is-fullscreen .ludo-board,
   .game-shell:fullscreen .ludo-board,
   .game-shell.is-pseudo-fullscreen .ludo-board {
-    width: min(100%, calc(100dvh - 220px));
+    width: 100%;
   }
 
   .game-shell.is-fullscreen .arcade-canvas-wrap--tall,
