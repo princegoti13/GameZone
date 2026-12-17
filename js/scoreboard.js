@@ -1,5 +1,5 @@
 /**
- * GameZone — Scoreboard & Achievements Page Controller (10 Games + 17 Badges)
+ * GameZone — Scoreboard & Achievements Page Controller (20 Games + 41 Badges)
  */
 (function (global) {
   'use strict';
@@ -116,6 +116,37 @@
           game: 'Candy Match',
           detail: `Relax: ${hs['candy-match'].relax} | Challenge: ${hs['candy-match'].challenge} | Time: ${hs['candy-match'].time} | Max Lv: ${hs['candy-match'].maxLevel}`,
           played: s.gamesPlayedByGame['candy-match'] || 0
+        },
+        {
+          game: 'Air Hockey',
+          detail: `Wins: ${hs['air-hockey'].wins} | High: Easy ${hs['air-hockey'].easy} / Med ${hs['air-hockey'].medium} / Hard ${hs['air-hockey'].hard}`,
+          played: s.gamesPlayedByGame['air-hockey'] || 0
+        },
+        {
+          game: 'Minesweeper',
+          detail: [
+            { label: 'Easy', key: 'easyBest' },
+            { label: 'Medium', key: 'mediumBest' },
+            { label: 'Hard', key: 'hardBest' }
+          ]
+            .map((d) => `${d.label}: ${hs.minesweeper[d.key] !== null ? `${hs.minesweeper[d.key]}s` : '--'}`)
+            .join(' | ') + ` | Wins: ${hs.minesweeper.wins}`,
+          played: s.gamesPlayedByGame.minesweeper || 0
+        },
+        {
+          game: 'Archery Master',
+          detail: `Best Classic: ${hs['archery-master'].classic} | Time: ${hs['archery-master'].time} | Max Lv: ${hs['archery-master'].maxLevel} | Bullseyes: ${cum.archeryBullseyes || 0}`,
+          played: s.gamesPlayedByGame['archery-master'] || 0
+        },
+        {
+          game: 'Stack Tower',
+          detail: `Classic: ${hs['stack-tower'].classic} | Time: ${hs['stack-tower'].time} | Precision: ${hs['stack-tower'].precision} | Max Height: ${hs['stack-tower'].bestHeight}`,
+          played: s.gamesPlayedByGame['stack-tower'] || 0
+        },
+        {
+          game: 'Ludo',
+          detail: `Match Wins: ${hs.ludo.wins} | Completed: ${hs.ludo.completed} | Captures: ${hs.ludo.captures}`,
+          played: s.gamesPlayedByGame.ludo || 0
         }
       ];
 

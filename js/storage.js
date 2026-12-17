@@ -286,6 +286,91 @@
       thumb: 'assets/images/thumb-candy-match.svg',
       icon: 'assets/icons/candy-match.svg',
       url: 'games/candy-match.html'
+    },
+    {
+      id: 'air-hockey',
+      title: 'Air Hockey',
+      category: 'Sports',
+      difficultyTier: 'medium',
+      difficultyBadge: 'Easy - Hard',
+      description: 'Fast-paced 2D arcade puck battle with smart AI, 2-player mode, Time Attack, and crisp collision physics.',
+      instructions: [
+        'Move your striker using mouse, touch drag, or W/A/S/D / Arrow keys (in 2-Player mode, P2 uses Arrows).',
+        'Strike the glowing puck into the opponent goal to score points.',
+        'Keep your mallet on your half of the rink and defend your goal!',
+        'First to 7 goals wins Standard matches, or race the clock in Time Attack.'
+      ],
+      thumb: 'assets/images/thumb-air-hockey.svg',
+      icon: 'assets/icons/air-hockey.svg',
+      url: 'games/air-hockey.html'
+    },
+    {
+      id: 'minesweeper',
+      title: 'Minesweeper',
+      category: 'Puzzle',
+      difficultyTier: 'hard',
+      difficultyBadge: '4 Modes',
+      description: 'Classic logic mine-clearing puzzle with safe first clicks, flag mode, hints, chord reveal, and custom grids.',
+      instructions: [
+        'Left click or tap to reveal safe cells; first click is always guaranteed safe.',
+        'Right click, long press, or enable Flag Mode on mobile to mark suspected mines.',
+        'Click/Space on a satisfied numbered tile to chord-reveal remaining safe neighbors.',
+        'Reveal every non-mine tile cleanly to win and set a new fastest time!'
+      ],
+      thumb: 'assets/images/thumb-minesweeper.svg',
+      icon: 'assets/icons/minesweeper.svg',
+      url: 'games/minesweeper.html'
+    },
+    {
+      id: 'archery-master',
+      title: 'Archery Master',
+      category: 'Sports',
+      difficultyTier: 'medium',
+      difficultyBadge: '5 Modes',
+      description: 'Draw your bow, read wind speed, and land 10-point bullseyes across moving targets and multiple arenas.',
+      instructions: [
+        'Drag back on the court or use Arrow keys + Spacebar to set your launch angle and draw power.',
+        'Compensate for gravity drop and wind gusts shown on the HUD before releasing.',
+        'Score up to 10 points for dead-center bullseyes; build streaks for bonus points.',
+        'Play Practice, 10-Arrow Classic, Time Attack, Moving Target, or Level progression.'
+      ],
+      thumb: 'assets/images/thumb-archery-master.svg',
+      icon: 'assets/icons/archery-master.svg',
+      url: 'games/archery-master.html'
+    },
+    {
+      id: 'stack-tower',
+      title: 'Stack Tower',
+      category: 'Arcade',
+      difficultyTier: 'easy',
+      difficultyBadge: '4 Modes',
+      description: 'Drop sliding isometric blocks with pinpoint timing, chain perfect combos, and build sky-high towers.',
+      instructions: [
+        'Tap the screen, click, or press Spacebar when the moving block aligns with the stack below.',
+        'Overhanging edges are sliced away, shrinking your landing platform.',
+        'Land directly centered for a Perfect Drop combo that preserves full block width!',
+        'Climb as high as possible across Classic, Time Attack, Precision, or Relax mode.'
+      ],
+      thumb: 'assets/images/thumb-stack-tower.svg',
+      icon: 'assets/icons/stack-tower.svg',
+      url: 'games/stack-tower.html'
+    },
+    {
+      id: 'ludo',
+      title: 'Ludo',
+      category: 'Board Games',
+      difficultyTier: 'medium',
+      difficultyBadge: 'AI + Local',
+      description: 'Classic 4-color board battle with smart AI opponents, safe zones, captures, ranking, and automatic match saving.',
+      instructions: [
+        'Roll the 6-sided dice; roll a 6 to bring a token out of your colored base.',
+        'Roll 6, capture an opponent on a non-safe square, or reach Home to earn an extra turn (3 consecutive 6s forfeit turn).',
+        'Land on star safe squares to shield tokens from capture; exact dice roll is required to enter final Home.',
+        'Choose 1v1 AI, 1v3 AI, or 2-4 player local pass-and-play — matches auto-save automatically.'
+      ],
+      thumb: 'assets/images/thumb-ludo.svg',
+      icon: 'assets/icons/ludo.svg',
+      url: 'games/ludo.html'
     }
   ];
 
@@ -318,7 +403,12 @@
         'dinosaur-run': { easy: 0, medium: 0, hard: 0, bestDistance: 0 },
         'fruit-slice': { classic: 0, zen: 0, arcade: 0 },
         'basketball-shoot': { practice: 0, time: 0, challenge: 0 },
-        'candy-match': { relax: 0, challenge: 0, time: 0, level: 0, maxLevel: 0 }
+        'candy-match': { relax: 0, challenge: 0, time: 0, level: 0, maxLevel: 0 },
+        'air-hockey': { wins: 0, easy: 0, medium: 0, hard: 0, bestGoalDiff: 0 },
+        minesweeper: { wins: 0, easyBest: null, mediumBest: null, hardBest: null, customWins: 0 },
+        'archery-master': { practice: 0, classic: 0, time: 0, moving: 0, level: 0, maxLevel: 0, bestStreak: 0 },
+        'stack-tower': { classic: 0, time: 0, precision: 0, relax: 0, bestHeight: 0 },
+        ludo: { wins: 0, completed: 0, captures: 0 }
       },
       stats: {
         totalPlayed: 0,
@@ -341,7 +431,12 @@
           'dinosaur-run': 0,
           'fruit-slice': 0,
           'basketball-shoot': 0,
-          'candy-match': 0
+          'candy-match': 0,
+          'air-hockey': 0,
+          minesweeper: 0,
+          'archery-master': 0,
+          'stack-tower': 0,
+          ludo: 0
         },
         cumulative: {
           brickLevelsCleared: 0,
@@ -354,7 +449,12 @@
           dinoTotalDistance: 0,
           fruitsSliced: 0,
           basketsScored: 0,
-          candyLevelsCleared: 0
+          candyLevelsCleared: 0,
+          airHockeyCleanSheets: 0,
+          minesweeperWins: 0,
+          archeryBullseyes: 0,
+          towerMaxHeight: 0,
+          ludoCaptures: 0
         }
       },
       garage: {
@@ -370,6 +470,11 @@
         classic: null,
         hard: null
       },
+      archeryGarage: {
+        unlockedSkins: ['classic-bow'],
+        selectedSkin: 'classic-bow'
+      },
+      savedLudo: null,
       history: [],
       favorites: [],
       recentlyPlayed: [],
@@ -389,7 +494,12 @@
         'dinosaur-run': 'medium',
         'fruit-slice': 'classic',
         'basketball-shoot': 'practice',
-        'candy-match': 'level'
+        'candy-match': 'level',
+        'air-hockey': 'medium',
+        minesweeper: 'easy',
+        'archery-master': 'classic',
+        'stack-tower': 'classic',
+        ludo: 'medium'
       },
       activePlayer: null,
       playersRegistry: {},
@@ -473,6 +583,18 @@
       mergeDiffScores(target.highScores['fruit-slice'], hs['fruit-slice'], ['classic', 'zen', 'arcade']);
       mergeDiffScores(target.highScores['basketball-shoot'], hs['basketball-shoot'], ['practice', 'time', 'challenge']);
       mergeDiffScores(target.highScores['candy-match'], hs['candy-match'], ['relax', 'challenge', 'time', 'level', 'maxLevel']);
+      mergeDiffScores(target.highScores['air-hockey'], hs['air-hockey'], ['wins', 'easy', 'medium', 'hard', 'bestGoalDiff']);
+      if (hs.minesweeper && typeof hs.minesweeper === 'object') {
+        target.highScores.minesweeper.wins = Math.max(0, Number(hs.minesweeper.wins) || 0);
+        target.highScores.minesweeper.customWins = Math.max(0, Number(hs.minesweeper.customWins) || 0);
+        ['easyBest', 'mediumBest', 'hardBest'].forEach((k) => {
+          target.highScores.minesweeper[k] =
+            typeof hs.minesweeper[k] === 'number' && hs.minesweeper[k] > 0 ? hs.minesweeper[k] : null;
+        });
+      }
+      mergeDiffScores(target.highScores['archery-master'], hs['archery-master'], ['practice', 'classic', 'time', 'moving', 'level', 'maxLevel', 'bestStreak']);
+      mergeDiffScores(target.highScores['stack-tower'], hs['stack-tower'], ['classic', 'time', 'precision', 'relax', 'bestHeight']);
+      mergeDiffScores(target.highScores.ludo, hs.ludo, ['wins', 'completed', 'captures']);
     }
 
     if (parsed.stats && typeof parsed.stats === 'object') {
@@ -522,6 +644,19 @@
       });
     }
 
+    if (parsed.archeryGarage && typeof parsed.archeryGarage === 'object') {
+      if (Array.isArray(parsed.archeryGarage.unlockedSkins)) {
+        target.archeryGarage.unlockedSkins = [...new Set(['classic-bow', ...parsed.archeryGarage.unlockedSkins.filter((s) => typeof s === 'string')])];
+      }
+      if (typeof parsed.archeryGarage.selectedSkin === 'string' && target.archeryGarage.unlockedSkins.includes(parsed.archeryGarage.selectedSkin)) {
+        target.archeryGarage.selectedSkin = parsed.archeryGarage.selectedSkin;
+      }
+    }
+
+    if (parsed.savedLudo && typeof parsed.savedLudo === 'object' && Array.isArray(parsed.savedLudo.players)) {
+      target.savedLudo = cloneJson(parsed.savedLudo);
+    }
+
     if (Array.isArray(parsed.history)) {
       target.history = cloneJson(parsed.history.filter((item) => item && typeof item.gameId === 'string').slice(0, 100));
     }
@@ -559,6 +694,8 @@
       garage: data.garage,
       dinoGarage: data.dinoGarage,
       saved2048: data.saved2048,
+      archeryGarage: data.archeryGarage,
+      savedLudo: data.savedLudo,
       history: data.history,
       favorites: data.favorites,
       recentlyPlayed: data.recentlyPlayed,
@@ -589,6 +726,8 @@
     data.garage = fresh.garage;
     data.dinoGarage = fresh.dinoGarage;
     data.saved2048 = fresh.saved2048;
+    data.archeryGarage = fresh.archeryGarage;
+    data.savedLudo = fresh.savedLudo;
     data.history = fresh.history;
     data.favorites = fresh.favorites;
     data.recentlyPlayed = fresh.recentlyPlayed;
@@ -1321,6 +1460,49 @@
       data.saved2048[mode] = null;
       saveData(data);
     },
+    unlockArcherySkin(skinId, cost) {
+      const data = loadData();
+      if (!data.archeryGarage) data.archeryGarage = { unlockedSkins: ['classic-bow'], selectedSkin: 'classic-bow' };
+      if (data.archeryGarage.unlockedSkins.includes(skinId)) {
+        data.archeryGarage.selectedSkin = skinId;
+        saveData(data);
+        return { ok: true, coins: data.stats.cumulative.virtualCoins };
+      }
+      if (data.stats.cumulative.virtualCoins < cost) {
+        return { ok: false, coins: data.stats.cumulative.virtualCoins };
+      }
+      data.stats.cumulative.virtualCoins -= cost;
+      data.archeryGarage.unlockedSkins.push(skinId);
+      data.archeryGarage.selectedSkin = skinId;
+      saveData(data);
+      return { ok: true, coins: data.stats.cumulative.virtualCoins };
+    },
+    selectArcherySkin(skinId) {
+      const data = loadData();
+      if (data.archeryGarage && data.archeryGarage.unlockedSkins.includes(skinId)) {
+        data.archeryGarage.selectedSkin = skinId;
+        saveData(data);
+        return true;
+      }
+      return false;
+    },
+    getSavedLudo() {
+      const data = loadData();
+      return data.savedLudo || null;
+    },
+    saveLudoState(state) {
+      const data = loadData();
+      data.savedLudo = state ? cloneJson(state) : null;
+      saveData(data);
+    },
+    clearSavedLudo() {
+      const data = loadData();
+      data.savedLudo = null;
+      saveData(data);
+    },
+    isWinBasedGame(gameId) {
+      return ['tic-tac-toe', 'rock-paper-scissors', 'memory', 'air-hockey', 'minesweeper', 'ludo'].includes(gameId);
+    },
     getPersonalBestSummary(gameId) {
       const data = loadData();
       const hs = data.highScores;
@@ -1359,6 +1541,20 @@
           return `Best: ${Math.max(hs['basketball-shoot'].practice, hs['basketball-shoot'].time, hs['basketball-shoot'].challenge)}`;
         case 'candy-match':
           return `Best: ${Math.max(hs['candy-match'].relax, hs['candy-match'].challenge, hs['candy-match'].time, hs['candy-match'].level)} (Lv ${hs['candy-match'].maxLevel})`;
+        case 'air-hockey':
+          return `Wins: ${hs['air-hockey'].wins} | High: ${Math.max(hs['air-hockey'].easy, hs['air-hockey'].medium, hs['air-hockey'].hard)}`;
+        case 'minesweeper': {
+          const times = ['easyBest', 'mediumBest', 'hardBest']
+            .map((k) => hs.minesweeper[k])
+            .filter((t) => typeof t === 'number');
+          return times.length ? `Wins: ${hs.minesweeper.wins} (${Math.min(...times)}s)` : `Wins: ${hs.minesweeper.wins}`;
+        }
+        case 'archery-master':
+          return `Best: ${Math.max(hs['archery-master'].practice, hs['archery-master'].classic, hs['archery-master'].time, hs['archery-master'].moving, hs['archery-master'].level)}`;
+        case 'stack-tower':
+          return `Best: ${Math.max(hs['stack-tower'].classic, hs['stack-tower'].time, hs['stack-tower'].precision, hs['stack-tower'].relax)} (${hs['stack-tower'].bestHeight} blks)`;
+        case 'ludo':
+          return `Wins: ${hs.ludo.wins} (${hs.ludo.captures} captures)`;
         default:
           return 'Best: --';
       }
@@ -1458,6 +1654,48 @@
         const lv = Math.max(0, Number(entry.levelReached) || 0);
         if (lv > data.highScores['candy-match'].maxLevel) data.highScores['candy-match'].maxLevel = lv;
         data.stats.cumulative.candyLevelsCleared += Math.max(0, Number(entry.levelsCleared) || 0);
+      } else if (entry.gameId === 'air-hockey') {
+        const diffKey = ['easy', 'medium', 'hard'].includes(diff) ? diff : 'medium';
+        if (entry.outcome === 'win') data.highScores['air-hockey'].wins += 1;
+        if (s > (data.highScores['air-hockey'][diffKey] || 0)) data.highScores['air-hockey'][diffKey] = s;
+        const goalDiff = Math.max(0, Number(entry.goalDiff) || 0);
+        if (goalDiff > data.highScores['air-hockey'].bestGoalDiff) data.highScores['air-hockey'].bestGoalDiff = goalDiff;
+        if (entry.cleanSheet) data.stats.cumulative.airHockeyCleanSheets += 1;
+      } else if (entry.gameId === 'minesweeper') {
+        if (entry.outcome === 'win') {
+          data.highScores.minesweeper.wins += 1;
+          data.stats.cumulative.minesweeperWins += 1;
+          const t = Math.max(1, Number(entry.durationSec) || 0);
+          if (diff === 'easy' && (data.highScores.minesweeper.easyBest === null || t < data.highScores.minesweeper.easyBest)) {
+            data.highScores.minesweeper.easyBest = t;
+          } else if (diff === 'medium' && (data.highScores.minesweeper.mediumBest === null || t < data.highScores.minesweeper.mediumBest)) {
+            data.highScores.minesweeper.mediumBest = t;
+          } else if (diff === 'hard' && (data.highScores.minesweeper.hardBest === null || t < data.highScores.minesweeper.hardBest)) {
+            data.highScores.minesweeper.hardBest = t;
+          } else if (diff === 'custom') {
+            data.highScores.minesweeper.customWins += 1;
+          }
+        }
+      } else if (entry.gameId === 'archery-master') {
+        const mode = ['practice', 'classic', 'time', 'moving', 'level'].includes(entry.mode || diff) ? (entry.mode || diff) : 'classic';
+        if (s > (data.highScores['archery-master'][mode] || 0)) data.highScores['archery-master'][mode] = s;
+        const lv = Math.max(0, Number(entry.levelReached) || 0);
+        if (lv > data.highScores['archery-master'].maxLevel) data.highScores['archery-master'].maxLevel = lv;
+        const streak = Math.max(0, Number(entry.bestBullseyeStreak) || 0);
+        if (streak > data.highScores['archery-master'].bestStreak) data.highScores['archery-master'].bestStreak = streak;
+        data.stats.cumulative.archeryBullseyes += Math.max(0, Number(entry.bullseyes) || 0);
+      } else if (entry.gameId === 'stack-tower') {
+        const mode = ['classic', 'time', 'precision', 'relax'].includes(entry.mode || diff) ? (entry.mode || diff) : 'classic';
+        if (s > (data.highScores['stack-tower'][mode] || 0)) data.highScores['stack-tower'][mode] = s;
+        const h = Math.max(0, Number(entry.height) || 0);
+        if (h > data.highScores['stack-tower'].bestHeight) data.highScores['stack-tower'].bestHeight = h;
+        if (h > (data.stats.cumulative.towerMaxHeight || 0)) data.stats.cumulative.towerMaxHeight = h;
+      } else if (entry.gameId === 'ludo') {
+        if (entry.outcome === 'win') data.highScores.ludo.wins += 1;
+        data.highScores.ludo.completed += 1;
+        const caps = Math.max(0, Number(entry.captures) || 0);
+        data.highScores.ludo.captures += caps;
+        data.stats.cumulative.ludoCaptures += caps;
       }
 
       const historyItem = {
@@ -2003,8 +2241,7 @@
     },
     getGameLeaderboard(gameId, playersInput) {
       const players = Array.isArray(playersInput) ? playersInput : this.getAllPlayers();
-      const WIN_GAMES = ['tic-tac-toe', 'rock-paper-scissors', 'memory'];
-      const isWinMode = WIN_GAMES.includes(gameId);
+      const isWinMode = this.isWinBasedGame(gameId);
       const rows = [];
 
       players.forEach((p) => {

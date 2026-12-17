@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Ludo on GameZone — Classic 4-color board game with smart AI, 2-4 player local multiplayer, ranking mode, and auto-save." />
+  <meta name="gz-base" content="../" />
+  <title>Ludo — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Ludo...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+          <li><a href="../contact.html" class="nav-link">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/ludo.svg" alt="Ludo Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Ludo</h1>
+            <p class="game-header__sub">4-Color Strategy Board • AI Opponents, Local Pass-and-Play &amp; Auto-Save</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <a id="game-leaderboard-btn" href="../leaderboard.html?game=ludo" class="btn btn--secondary btn--sm">🏆 Leaderboard</a>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Ludo Statistics">
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Current Turn</div>
+          <div id="ludo-turn-label" class="hud-box__value">Red</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Last Roll</div>
+          <div id="ludo-roll-val" class="hud-box__value">-</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Match Wins</div>
+          <div id="ludo-wins" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Captures</div>
+          <div id="ludo-captures" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="ludo-mode">Mode</label>
+          <select id="ludo-mode" class="form-control">
+            <option value="1v1-ai" selected>1P vs 1 Computer</option>
+            <option value="1v3-ai">1P vs 3 Computers</option>
+            <option value="2p-local">2-Player Local</option>
+            <option value="3p-local">3-Player Local</option>
+            <option value="4p-local">4-Player Local</option>
+            <option value="mixed">Custom Mixed (Human + AI)</option>
+          </select>
+
+          <label class="control-label" for="ludo-difficulty">AI Level</label>
+          <select id="ludo-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <label class="control-label" for="ludo-ranking-mode" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="ludo-ranking-mode" type="checkbox" /> Ranking Mode
+          </label>
+        </div>
+
+        <div class="control-group">
+          <button id="ludo-start-btn" type="button" class="btn btn--primary btn--sm">▶ New Match</button>
+          <button id="ludo-pause-btn" type="button" class="btn btn--secondary btn--sm">⏸ Pause</button>
+          <button id="ludo-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="ludo-status" class="game-status-banner" aria-live="polite">
+          Red's turn! Roll the dice or press Spacebar.
+        </div>
+
+        <div id="ludo-custom-setup" class="ludo-names-grid"></div>
+
+        <div class="ludo-layout">
+          <div style="position: relative; display:flex; justify-content:center;">
+            <div id="ludo-board" class="ludo-board" role="grid" aria-label="15 by 15 Ludo board"></div>
+            <div id="ludo-pause-overlay" class="stage-overlay">
+              <div class="stage-overlay__big">Paused</div>
+              <p>Match auto-saved locally.</p>
+              <button id="ludo-resume-btn" type="button" class="btn btn--primary">▶ Resume Match</button>
+            </div>
+          </div>
+
+          <aside class="ludo-sidebar">
+            <div class="glass-card ludo-dice-box">
+              <div>
+                <div class="hud-box__label">Dice</div>
+                <div id="ludo-dice-note" style="font-size:0.84rem;color:var(--text-secondary);">Tap dice or Space to roll</div>
+              </div>
+              <button id="ludo-roll-btn" type="button" class="ludo-dice" aria-label="Roll Dice">🎲</button>
+            </div>
+
+            <div class="glass-card" style="padding: 12px;">
+              <div class="hud-box__label" style="margin-bottom: 8px;">Players &amp; Progress</div>
+              <div id="ludo-players-list" class="ludo-players-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🎲</div>
+      <h2 id="how-title" class="modal__title">How to Play Ludo</h2>
+      <ul class="modal__list">
+        <li>Roll a <strong>6</strong> to move a token out of your colored home base onto your Start square.</li>
+        <li>Rolling a <strong>6</strong> grants an extra turn — however, rolling three consecutive 6s forfeits that third turn!</li>
+        <li>Landing on an opponent's token on a non-star square sends it back to base and grants you a bonus turn.</li>
+        <li>Star squares (★) and your colored Home Path shield tokens from capture.</li>
+        <li>An exact dice roll is required to bring each token into the center Home triangle.</li>
+        <li>Matches auto-save after every turn so you can close and resume anytime!</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">👑</div>
+      <h2 id="result-modal-title" class="modal__title">Ludo Winner!</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <p><strong>GameZone</strong> — Ludo</p>
+        <p class="footer__dev">Developed by <strong>Prince Goti</strong> &bull; <a href="mailto:princegoti13@gmail.com">princegoti13@gmail.com</a></p>
+      </div>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+        <a href="../contact.html">Report Bug / Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/ludo.js"></script>
+</body>
+</html>

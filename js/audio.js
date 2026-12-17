@@ -158,6 +158,47 @@
       playTone(659.25, 0.09, 'sine', 0, 0.8);
       playTone(880, 0.09, 'sine', 0.08, 0.85);
       playTone(1174.66, 0.22, 'triangle', 0.16, 0.9);
+    },
+    hockeyHit() {
+      playTone(520, 0.045, 'triangle', 0, 0.7);
+    },
+    goal() {
+      playTone(440, 0.09, 'triangle', 0, 0.8);
+      playTone(659.25, 0.11, 'triangle', 0.08, 0.85);
+      playTone(880, 0.2, 'triangle', 0.17, 0.9);
+    },
+    mineFlag() {
+      playTone(720, 0.05, 'sine', 0, 0.55);
+    },
+    mineReveal() {
+      playTone(420, 0.04, 'triangle', 0, 0.45);
+    },
+    mineBoom() {
+      playTone(140, 0.18, 'sawtooth', 0, 0.8);
+      playTone(88, 0.28, 'sawtooth', 0.08, 0.75);
+    },
+    bowDraw() {
+      playTone(300, 0.05, 'sine', 0, 0.45);
+    },
+    arrowHit(points = 5) {
+      const freq = 420 + Math.max(0, Number(points) || 0) * 55;
+      playTone(freq, 0.09, 'triangle', 0, 0.75);
+      if (points >= 10) playTone(1046.5, 0.14, 'sine', 0.06, 0.85);
+    },
+    stackPlace(combo = 0) {
+      const base = Math.min(1100, 380 + Math.max(0, combo) * 45);
+      playTone(base, 0.07, combo > 0 ? 'sine' : 'triangle', 0, 0.75);
+    },
+    diceRoll() {
+      playTone(480, 0.04, 'square', 0, 0.4);
+      playTone(620, 0.04, 'triangle', 0.05, 0.45);
+    },
+    tokenStep() {
+      playTone(580, 0.035, 'sine', 0, 0.5);
+    },
+    tokenCapture() {
+      playTone(330, 0.07, 'triangle', 0, 0.7);
+      playTone(740, 0.12, 'triangle', 0.06, 0.8);
     }
   };
 

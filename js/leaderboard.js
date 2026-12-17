@@ -87,7 +87,9 @@
           playBtn.textContent = `▶ Play ${meta.title}`;
         }
         if (boardHeading) {
-          const isWinMode = ['tic-tac-toe', 'rock-paper-scissors', 'memory'].includes(meta.id);
+          const isWinMode = typeof Storage.isWinBasedGame === 'function'
+            ? Storage.isWinBasedGame(meta.id)
+            : ['tic-tac-toe', 'rock-paper-scissors', 'memory', 'air-hockey', 'minesweeper', 'ludo'].includes(meta.id);
           boardHeading.textContent = isWinMode ? 'Top 10 Players (By Wins)' : 'Top 10 Players (By Score)';
         }
       }

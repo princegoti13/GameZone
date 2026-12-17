@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Stack Tower on GameZone — Isometric 3D block stacking with perfect combos, slicing physics & 4 game modes." />
+  <meta name="gz-base" content="../" />
+  <title>Stack Tower — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Stack Tower...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+          <li><a href="../contact.html" class="nav-link">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/stack-tower.svg" alt="Stack Tower Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Stack Tower</h1>
+            <p class="game-header__sub">Isometric 3D Block Stacker • Perfect Combos, Slicing Debris &amp; 4 Modes</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <a id="game-leaderboard-btn" href="../leaderboard.html?game=stack-tower" class="btn btn--secondary btn--sm">🏆 Leaderboard</a>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Stack Tower Statistics">
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Score</div>
+          <div id="st-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">High Score</div>
+          <div id="st-high-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Tower Height</div>
+          <div id="st-height" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div id="st-extra-label" class="hud-box__label">Perfect Streak</div>
+          <div id="st-extra-val" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="st-mode">Mode</label>
+          <select id="st-mode" class="form-control">
+            <option value="classic" selected>Classic Endless</option>
+            <option value="time">Time Attack (60s)</option>
+            <option value="precision">Precision Challenge</option>
+            <option value="relax">Relax Mode</option>
+          </select>
+
+          <label class="control-label" for="st-difficulty">Difficulty</label>
+          <select id="st-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <label class="control-label" for="st-theme">Sky Theme</label>
+          <select id="st-theme" class="form-control">
+            <option value="aurora" selected>Aurora Sky</option>
+            <option value="sunset">Neon Sunset</option>
+            <option value="cosmic">Cosmic Night</option>
+          </select>
+
+          <label class="control-label" for="st-design">Blocks</label>
+          <select id="st-design" class="form-control">
+            <option value="prism" selected>Glossy Prism</option>
+            <option value="grid">Cyber Edges</option>
+            <option value="pastel">Warm Pastel</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <button id="st-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start</button>
+          <button id="st-pause-btn" type="button" class="btn btn--secondary btn--sm" disabled>⏸ Pause</button>
+          <button id="st-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="st-status" class="game-status-banner" aria-live="polite">
+          Tap the tower, click, or press Space when the moving slab aligns!
+        </div>
+
+        <div class="arcade-canvas-wrap arcade-canvas-wrap--tower">
+          <canvas id="st-canvas" width="440" height="560" aria-label="Stack Tower isometric arena"></canvas>
+          <div id="st-overlay" class="stage-overlay is-visible">
+            <div id="st-overlay-title" class="stage-overlay__big">Stack Tower</div>
+            <p id="st-overlay-sub">Click, Tap, or Spacebar to drop the block!</p>
+            <button id="st-overlay-action" type="button" class="btn btn--primary">▶ Build Tower</button>
+          </div>
+        </div>
+
+        <button id="st-drop-btn" type="button" class="btn btn--primary btn--lg" style="min-width: 220px;">
+          🧱 Drop Block
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🏗️</div>
+      <h2 id="how-title" class="modal__title">How to Play Stack Tower</h2>
+      <ul class="modal__list">
+        <li>Click, tap the canvas / Drop button, or press Spacebar to lock each sliding block onto the tower.</li>
+        <li>Any overhang outside the platform below gets sliced off and tumbles away.</li>
+        <li>Land within the alignment sweet spot for a Perfect Placement! Consecutive perfects boost combo scores.</li>
+        <li>Missing the platform completely ends the round (except in Time Attack, climb as fast as you can in 60s!).</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🏗️</div>
+      <h2 id="result-modal-title" class="modal__title">Tower Finished!</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <p><strong>GameZone</strong> — Stack Tower</p>
+        <p class="footer__dev">Developed by <strong>Prince Goti</strong> &bull; <a href="mailto:princegoti13@gmail.com">princegoti13@gmail.com</a></p>
+      </div>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+        <a href="../contact.html">Report Bug / Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/stack-tower.js"></script>
+</body>
+</html>

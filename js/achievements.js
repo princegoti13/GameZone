@@ -1,5 +1,5 @@
 /**
- * GameZone — Achievement Badges Definitions & Evaluation Engine (28 Badges)
+ * GameZone — Achievement Badges Definitions & Evaluation Engine (41 Badges)
  */
 (function (global) {
   'use strict';
@@ -33,7 +33,21 @@
     { id: 'candy_master', title: 'Candy Master', icon: '🍬', description: 'Complete ten Candy Match levels.' },
     { id: 'sweet_combo', title: 'Sweet Combo', icon: '🍭', description: 'Complete a five-stage candy cascade.' },
     { id: 'ultimate_gamer', title: 'Ultimate Gamer', icon: '🚀', description: 'Play all fifteen games on GameZone.' },
-    { id: 'gaming_legend', title: 'Gaming Legend', icon: '🏅', description: 'Complete 500 game sessions across GameZone.' }
+    { id: 'gaming_legend', title: 'Gaming Legend', icon: '🏅', description: 'Complete 500 game sessions across GameZone.' },
+    // 13 New Achievements for 20-in-1 Expansion
+    { id: 'hockey_champion', title: 'Hockey Champion', icon: '🏒', description: 'Win ten Air Hockey matches.' },
+    { id: 'perfect_defense', title: 'Perfect Defense', icon: '🛡️', description: 'Win an Air Hockey match without conceding a goal.' },
+    { id: 'mine_expert', title: 'Mine Expert', icon: '💣', description: 'Complete Hard Minesweeper.' },
+    { id: 'puzzle_genius', title: 'Puzzle Genius', icon: '🧩', description: 'Complete ten Minesweeper games.' },
+    { id: 'archery_champion', title: 'Archery Champion', icon: '🏹', description: 'Hit 100 bullseyes in Archery Master.' },
+    { id: 'perfect_aim', title: 'Perfect Aim', icon: '🎪', description: 'Score ten consecutive bullseyes in Archery Master.' },
+    { id: 'tower_builder', title: 'Tower Builder', icon: '🏗️', description: 'Stack 50 blocks in Stack Tower.' },
+    { id: 'sky_tower', title: 'Sky Tower', icon: '🗼', description: 'Stack 100 blocks in Stack Tower.' },
+    { id: 'perfect_stack', title: 'Perfect Stack', icon: '💎', description: 'Place ten consecutive perfect blocks in Stack Tower.' },
+    { id: 'ludo_king', title: 'Ludo King', icon: '🎲', description: 'Win ten Ludo matches.' },
+    { id: 'token_master', title: 'Token Master', icon: '♟️', description: 'Capture 100 Ludo tokens.' },
+    { id: 'ultimate_game_master', title: 'Ultimate Game Master', icon: '🏆', description: 'Play all twenty games on GameZone.' },
+    { id: 'gamezone_legend', title: 'GameZone Legend', icon: '⚡', description: 'Complete 1,000 game sessions across GameZone.' }
   ];
 
   const CLASSIC_FIVE_IDS = ['tic-tac-toe', 'snake', 'memory', 'rock-paper-scissors', 'whack-a-mole'];
@@ -44,6 +58,14 @@
     '2048',
     'car-racing',
     'bubble-shooter'
+  ];
+  const FIFTEEN_SET_IDS = [
+    ...TEN_SET_IDS,
+    'tetris',
+    'dinosaur-run',
+    'fruit-slice',
+    'basketball-shoot',
+    'candy-match'
   ];
 
   const Achievements = {
@@ -103,6 +125,7 @@
       if (data.stats.totalPlayed >= 50) grant('play_50_games');
       if (data.stats.totalPlayed >= 100) grant('gaming_champion');
       if (data.stats.totalPlayed >= 500) grant('gaming_legend');
+      if (data.stats.totalPlayed >= 1000) grant('gamezone_legend');
 
       const playedMap = data.stats.gamesPlayedByGame || {};
       if (CLASSIC_FIVE_IDS.every((id) => (playedMap[id] || 0) >= 1)) {
@@ -111,8 +134,11 @@
       if (TEN_SET_IDS.every((id) => (playedMap[id] || 0) >= 1)) {
         grant('arcade_legend');
       }
-      if (Storage.CATALOG.every((g) => (playedMap[g.id] || 0) >= 1)) {
+      if (FIFTEEN_SET_IDS.every((id) => (playedMap[id] || 0) >= 1)) {
         grant('ultimate_gamer');
+      }
+      if (Storage.CATALOG.every((g) => (playedMap[g.id] || 0) >= 1)) {
+        grant('ultimate_game_master');
       }
 
       if (
@@ -168,6 +194,43 @@
       if (entry.gameId === 'candy-match' && Number(entry.maxCascade) >= 5) {
         grant('sweet_combo');
       }
+
+      // 20-in-1 expansion checks
+      const hockeyWins = (data.highScores['air-hockey'] && data.highScores['air-hockey'].wins) || 0;
+      if (hockeyWins >= 10) grant('hockey_champion');
+      if (entry.gameId === 'air-hockey' && entry.outcome === 'win' && Boolean(entry.cleanSheet)) {
+        grant('perfect_defense');
+      }
+
+      if (entry.gameId === 'minesweeper' && entry.outcome === 'win' && entry.difficulty === 'hard') {
+        grant('mine_expert');
+      }
+      const msWins = cum.minesweeperWins || (data.highScores.minesweeper && data.highScores.minesweeper.wins) || 0;
+      if (msWins >= 10) grant('puzzle_genius');
+
+      if ((cum.archeryBullseyes || 0) >= 100) grant('archery_champion');
+      if (entry.gameId === 'archery-master' && Number(entry.bestBullseyeStreak) >= 10) {
+        grant('perfect_aim');
+      }
+
+      const towerH = Math.max(
+        Number(cum.towerMaxHeight) || 0,
+        (data.highScores['stack-tower'] && data.highScores['stack-tower'].bestHeight) || 0,
+        entry.gameId === 'stack-tower' ? Number(entry.height) || 0 : 0
+      );
+      if (towerH >= 50) grant('tower_builder');
+      if (towerH >= 100) grant('sky_tower');
+      if (entry.gameId === 'stack-tower' && Number(entry.bestPerfectStreak) >= 10) {
+        grant('perfect_stack');
+      }
+
+      const ludoWins = (data.highScores.ludo && data.highScores.ludo.wins) || 0;
+      if (ludoWins >= 10) grant('ludo_king');
+      const ludoCaps = Math.max(
+        Number(cum.ludoCaptures) || 0,
+        (data.highScores.ludo && data.highScores.ludo.captures) || 0
+      );
+      if (ludoCaps >= 100) grant('token_master');
 
       if (unlockedNow.length && global.GameZone.UI) {
         unlockedNow.forEach((ach) => {

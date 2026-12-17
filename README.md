@@ -1,12 +1,12 @@
 <div align="center">
   <img src="assets/icons/logo.svg" alt="GameZone Logo" width="84" />
-  <h1>GameZone — Play, Enjoy &amp; Repeat (15-in-1 Gaming Website)</h1>
+  <h1>GameZone — Play, Enjoy &amp; Repeat (20-in-1 Gaming Website)</h1>
   <p>
-    <strong>15 playable HTML5 games</strong> built with pure HTML5, CSS3, Vanilla JavaScript ES6+, HTML5 Canvas, LocalStorage, Web Audio API, and SVG graphics — zero backend or external dependencies.
+    <strong>20 playable HTML5 games</strong> built with pure HTML5, CSS3, Vanilla JavaScript ES6+, HTML5 Canvas, LocalStorage, Web Audio API, and SVG graphics — zero backend or external dependencies.
   </p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?style=for-the-badge" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Games-15%20Playable-8b5cf6?style=for-the-badge" alt="15 Playable Games" />
+    <img src="https://img.shields.io/badge/Games-20%20Playable-8b5cf6?style=for-the-badge" alt="20 Playable Games" />
     <img src="https://img.shields.io/badge/Offline-100%25%20Ready-10b981?style=for-the-badge" alt="Offline Ready" />
   </p>
   <br />
@@ -15,7 +15,7 @@
 
 ---
 
-## Game Gallery (15-in-1 Showcase)
+## Game Gallery (20-in-1 Showcase)
 
 <table>
   <tr>
@@ -133,29 +133,76 @@
       <sub>Puzzle • 8×8 Match-3 &amp; Special Candies</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/air-hockey.html">
+        <img src="assets/images/thumb-air-hockey.svg" alt="Air Hockey" width="240" /><br />
+        <strong>16. Air Hockey</strong>
+      </a><br />
+      <sub>Sports • AI, 2P Local &amp; Rink Physics</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/minesweeper.html">
+        <img src="assets/images/thumb-minesweeper.svg" alt="Minesweeper" width="240" /><br />
+        <strong>17. Minesweeper</strong>
+      </a><br />
+      <sub>Puzzle • Safe First Click, Chord &amp; Custom</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/archery-master.html">
+        <img src="assets/images/thumb-archery-master.svg" alt="Archery Master" width="240" /><br />
+        <strong>18. Archery Master</strong>
+      </a><br />
+      <sub>Sports • Wind Physics &amp; Moving Targets</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="games/stack-tower.html">
+        <img src="assets/images/thumb-stack-tower.svg" alt="Stack Tower" width="240" /><br />
+        <strong>19. Stack Tower</strong>
+      </a><br />
+      <sub>Arcade • Isometric 3D Block Stacker</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games/ludo.html">
+        <img src="assets/images/thumb-ludo.svg" alt="Ludo" width="240" /><br />
+        <strong>20. Ludo</strong>
+      </a><br />
+      <sub>Board Games • AI, 4-Player Local &amp; Auto-Save</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="games.html">
+        <img src="assets/icons/logo.svg" alt="Explore All 20" width="96" /><br />
+        <strong>Explore All 20 Games →</strong>
+      </a><br />
+      <sub>7 Categories • Search &amp; Favorites</sub>
+    </td>
+  </tr>
 </table>
 
 ---
 
 ## Included Games by Category
 
-- **Puzzle**: Tic Tac Toe, Memory Card Matching, 2048 Puzzle, Tetris, Candy Match
-- **Arcade**: Snake Game, Brick Breaker, Bubble Shooter, Dinosaur Run
+- **Puzzle**: Tic Tac Toe, Memory Card Matching, 2048 Puzzle, Tetris, Candy Match, Minesweeper
+- **Arcade**: Snake Game, Brick Breaker, Bubble Shooter, Dinosaur Run, Stack Tower
 - **Casual**: Rock Paper Scissors
 - **Reaction**: Whack-a-Mole, Flappy Bird, Fruit Slice
 - **Racing**: Car Racing
-- **Sports**: Basketball Shoot
+- **Sports**: Basketball Shoot, Air Hockey, Archery Master
+- **Board Games**: Ludo
 
 ---
 
 ## Platform Features
 
 - **Dark & Light Theme**: Neon blue & purple dark gaming theme plus clean light mode, persisted in `localStorage`.
-- **Animated Custom Dropdowns & Global Live Search**: Custom glassmorphic select dropdowns with option filtering plus a navbar live search across all 15 games.
-- **Web Audio API Synthesizer**: Offline arcade sound effects across all 15 games with global mute and master volume control.
-- **Centralized LocalStorage + Migration & Fallback**: Preserves existing saved game statistics while safely handling missing or corrupted storage.
-- **Scoreboard & 28 Achievements**: Tracks total games, wins, losses, draws, virtual coins, per-game high scores, recent match history, and 28 unlockable badges.
-- **Performance & Accessibility**: Delta-time `requestAnimationFrame` loops, auto-pause when tabs are hidden, Fullscreen API with pseudo-fullscreen fallback, keyboard accessibility, and Reduced Motion support.
+- **Animated Custom Dropdowns & Global Live Search**: Custom glassmorphic select dropdowns with option filtering plus a navbar live search across all 20 games.
+- **Web Audio API Synthesizer**: Offline arcade sound effects across all 20 games with global mute and master volume control.
+- **Centralized LocalStorage + Migration & Fallback**: Preserves existing saved game statistics and Ludo match progress while safely handling missing or corrupted storage.
+- **Scoreboard & 41 Achievements**: Tracks total games, wins, losses, draws, virtual coins, per-game high scores, recent match history, and 41 unlockable badges.
+- **Mobile & Fullscreen Gaming**: Edge-to-edge phone layouts, landscape support, and dynamic aspect-preserving Fullscreen scaling across all 20 games.
 
 ---
 
@@ -167,14 +214,16 @@ GameZone/
 ├── games.html
 ├── scoreboard.html
 ├── settings.html
-├── contact.html                # Real-time bug report, update request & feedback page
+├── leaderboard.html            # Per-game Top 10 ranking
+├── contact.html                # Real-time bug report & feedback page
+├── modelok.html                # Password-protected Admin dashboard
 ├── play-local.bat              # One-click local web server (http://localhost:8080)
 ├── sync.bat                    # One-click GitHub add + commit + pull --rebase + push
 ├── LICENSE                     # MIT License
 ├── README.md
-├── games/                      # 15 playable game HTML pages
+├── games/                      # 20 playable game HTML pages
 ├── css/                        # style.css, games.css, animations.css, responsive.css
-├── js/                         # Core modules + 15 game engines
+├── js/                         # Core modules + 20 game engines
 └── assets/                     # Local SVG icons, game thumbnails, and WAV sounds
 ```
 

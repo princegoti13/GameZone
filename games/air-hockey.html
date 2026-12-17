@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play Air Hockey on GameZone — Fast 2D arcade puck physics with AI, 2-Player Local, Time Attack & Practice modes." />
+  <meta name="gz-base" content="../" />
+  <title>Air Hockey — GameZone</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <script>
+    try {
+      var d = JSON.parse(localStorage.getItem('gamezone_platform_data_v1') || '{}');
+      if (d.settings && d.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      if (d.settings && d.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/games.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spinner"></div>
+    <span>Loading Air Hockey...</span>
+  </div>
+
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb--one"></div>
+    <div class="bg-orb bg-orb--two"></div>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/icons/logo.svg" alt="GameZone Logo" class="brand__logo" />
+        <span class="brand__text">GameZone</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../games.html" class="nav-link is-active">Games</a></li>
+          <li><a href="../scoreboard.html" class="nav-link">Scoreboard</a></li>
+          <li><a href="../settings.html" class="nav-link">Settings</a></li>
+          <li><a href="../contact.html" class="nav-link">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button id="nav-sound-toggle" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="nav-theme-toggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+        <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-enter">
+    <div id="game-shell" class="game-shell">
+      <section class="glass-card game-header">
+        <div class="game-header__left">
+          <img src="../assets/icons/air-hockey.svg" alt="Air Hockey Icon" class="game-header__icon" />
+          <div>
+            <h1 class="game-header__title">Air Hockey</h1>
+            <p class="game-header__sub">Neon Table Physics • AI, 2-Player Local, Time Attack &amp; Practice</p>
+          </div>
+        </div>
+        <div class="game-header__tools">
+          <button id="game-sound-btn" type="button" class="btn btn--secondary btn--sm">🔊 Sound ON</button>
+          <button id="game-fullscreen-btn" type="button" class="btn btn--secondary btn--sm">⛶ Fullscreen</button>
+          <a id="game-leaderboard-btn" href="../leaderboard.html?game=air-hockey" class="btn btn--secondary btn--sm">🏆 Leaderboard</a>
+          <button id="how-to-play-btn" type="button" class="btn btn--secondary btn--sm">❓ How to Play</button>
+          <a href="../index.html" class="btn btn--secondary btn--sm">← Back to Home</a>
+        </div>
+      </section>
+
+      <section class="game-hud" aria-label="Air Hockey Scoreboard">
+        <div class="glass-card hud-box">
+          <div id="ah-p1-label" class="hud-box__label">Player 1</div>
+          <div id="ah-p1-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div id="ah-p2-label" class="hud-box__label">Computer</div>
+          <div id="ah-p2-score" class="hud-box__value">0</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div id="ah-timer-label" class="hud-box__label">Time</div>
+          <div id="ah-timer" class="hud-box__value">0:00</div>
+        </div>
+        <div class="glass-card hud-box">
+          <div class="hud-box__label">Match Wins</div>
+          <div id="ah-wins" class="hud-box__value">0</div>
+        </div>
+      </section>
+
+      <section class="glass-card game-controls-bar">
+        <div class="control-group">
+          <label class="control-label" for="ah-mode">Mode</label>
+          <select id="ah-mode" class="form-control">
+            <option value="pvc" selected>Player vs Computer (7 Goals)</option>
+            <option value="pvp">2-Player Local (7 Goals)</option>
+            <option value="time">Time Attack (90s)</option>
+            <option value="practice">Practice Mode</option>
+          </select>
+
+          <label class="control-label" for="ah-difficulty">Difficulty</label>
+          <select id="ah-difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <label class="control-label" for="ah-theme">Table</label>
+          <select id="ah-theme" class="form-control">
+            <option value="neon-ice" selected>Neon Ice</option>
+            <option value="midnight-purple">Violet Rink</option>
+            <option value="classic-green">Classic Arcade</option>
+          </select>
+
+          <label class="control-label" for="ah-paddle">Paddle</label>
+          <select id="ah-paddle" class="form-control">
+            <option value="cyber" selected>Cyber Cyan</option>
+            <option value="plasma">Plasma Gold</option>
+            <option value="emerald">Emerald Pro</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <button id="ah-start-btn" type="button" class="btn btn--primary btn--sm">▶ Start</button>
+          <button id="ah-pause-btn" type="button" class="btn btn--secondary btn--sm" disabled>⏸ Pause</button>
+          <button id="ah-restart-btn" type="button" class="btn btn--secondary btn--sm">↻ Restart</button>
+        </div>
+      </section>
+
+      <section class="glass-card game-stage">
+        <div id="ah-status" class="game-status-banner" aria-live="polite">
+          Press Start! Drag your mallet with mouse/touch or use W/A/S/D!
+        </div>
+
+        <div class="arcade-canvas-wrap arcade-canvas-wrap--hockey">
+          <canvas id="ah-canvas" width="680" height="420" aria-label="Air Hockey Rink"></canvas>
+          <div id="ah-overlay" class="stage-overlay is-visible">
+            <div id="ah-overlay-title" class="stage-overlay__big">Air Hockey</div>
+            <p id="ah-overlay-sub">Drag Left Side or W/A/S/D • P2 Uses Arrows or Right Side Touch</p>
+            <button id="ah-overlay-action" type="button" class="btn btn--primary">▶ Face Off</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="how-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="glass-card modal anim-pop">
+      <div class="modal__icon">🏒</div>
+      <h2 id="how-title" class="modal__title">How to Play Air Hockey</h2>
+      <ul class="modal__list">
+        <li>Move Player 1's striker using mouse, touch drag on the left half, or W/A/S/D keys.</li>
+        <li>In 2-Player Local mode, Player 2 controls the right striker with Arrow keys or touch drag on the right half!</li>
+        <li>Keep mallets on your own half and smash the puck into your opponent's goal mouth.</li>
+        <li>First to 7 goals wins Standard &amp; 2-Player matches; Time Attack lasts 90 seconds.</li>
+      </ul>
+      <div class="modal__actions">
+        <button id="close-how-modal" type="button" class="btn btn--primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="glass-card modal anim-pop">
+      <div id="result-modal-icon" class="modal__icon">🏆</div>
+      <h2 id="result-modal-title" class="modal__title">Match Complete</h2>
+      <p id="result-modal-body" class="modal__body"></p>
+      <div class="modal__actions">
+        <button id="result-play-again-btn" type="button" class="btn btn--primary">Play Again</button>
+        <button id="result-close-btn" type="button" class="btn btn--secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <p><strong>GameZone</strong> — Air Hockey</p>
+        <p class="footer__dev">Developed by <strong>Prince Goti</strong> &bull; <a href="mailto:princegoti13@gmail.com">princegoti13@gmail.com</a></p>
+      </div>
+      <div class="footer__links">
+        <a href="../index.html">Home</a>
+        <a href="../games.html">All Games</a>
+        <a href="../scoreboard.html">Scoreboard</a>
+        <a href="../contact.html">Report Bug / Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/audio.js"></script>
+  <script defer src="../js/achievements.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/air-hockey.js"></script>
+</body>
+</html>

@@ -596,7 +596,7 @@
       if (!data.recentlyPlayed.length) {
         const empty = document.createElement('div');
         empty.className = 'glass-card empty-state';
-        empty.textContent = 'No games played yet. Pick any of the 15 games above to start your streak!';
+        empty.textContent = 'No games played yet. Pick any of the 20 games above to start your streak!';
         recentWrap.appendChild(empty);
       } else {
         const list = document.createElement('div');
@@ -918,7 +918,7 @@
     input.id = 'gz-nav-search-input';
     input.type = 'search';
     input.className = 'nav-search__input';
-    input.placeholder = 'Search 15 games...';
+    input.placeholder = 'Search 20 games...';
     input.setAttribute('aria-label', 'Live search games');
     input.setAttribute('autocomplete', 'off');
 
